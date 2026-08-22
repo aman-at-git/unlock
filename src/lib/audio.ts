@@ -66,7 +66,8 @@ function downmix(buf: AudioBuffer): Float32Array {
   const out = new Float32Array(buf.length)
   for (let c = 0; c < buf.numberOfChannels; c++) {
     const ch = buf.getChannelData(c)
-    for (let i = 0; i < buf.length; i++) out[i] += ch[i] / buf.numberOfChannels
+    for (let i = 0; i < buf.length; i++)
+      out[i] = (out[i] ?? 0) + (ch[i] ?? 0) / buf.numberOfChannels
   }
   return out
 }
@@ -78,9 +79,9 @@ function resample(input: Float32Array, from: number, to: number): Float32Array {
   const out = new Float32Array(Math.floor(input.length / ratio))
   for (let i = 0; i < out.length; i++) {
     const pos = i * ratio
-    const lo = Math.floor(pos)
-    const hi = Math.min(lo + 1, input.length - 1)
-    out[i] = input[lo] + (input[hi] - input[lo]) * (pos - lo)
+    const lo = input[Math.floor(pos)] ?? 0
+    const hi = input[Math.min(Math.floor(pos) + 1, input.length - 1)] ?? lo
+    out[i] = lo + (hi - lo) * (pos - Math.floor(pos))
   }
   return out
 }
@@ -108,7 +109,7 @@ export function encodeWav(samples: Float32Array, rate: number): ArrayBuffer {
   view.setUint32(40, samples.length * 2, true)
 
   for (let i = 0; i < samples.length; i++) {
-    const s = Math.max(-1, Math.min(1, samples[i]))
+    const s = Math.max(-1, Math.min(1, samples[i] ?? 0))
     view.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true)
   }
   return buffer

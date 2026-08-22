@@ -88,7 +88,8 @@ export function WorldMap({
 
           {graph.nodes.map((n) => {
             const v = vis[n.id]
-            if (v === 'HIDDEN') return null
+            const p = pos[n.id]
+            if (!v || v === 'HIDDEN' || !p) return null
             return (
               <NodeCard
                 key={n.id}
@@ -96,7 +97,7 @@ export function WorldMap({
                 vis={v}
                 graph={graph}
                 state={state}
-                style={{ left: pos[n.id].x, top: pos[n.id].y, width: CARD_W, height: CARD_H }}
+                style={{ left: p.x, top: p.y, width: CARD_W, height: CARD_H }}
                 onOpen={() => onOpen(n)}
               />
             )

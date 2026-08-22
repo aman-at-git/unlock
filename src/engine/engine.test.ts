@@ -76,7 +76,8 @@ describe('mastery model', () => {
   })
 
   it('unlocks at exactly the threshold', () => {
-    const greet = G.nodes.find((n) => n.id === 'greetings')!
+    const greet = nodeById(G, 'greetings')
+    if (!greet) throw new Error('fixture is missing the greetings node')
     const t = emptyState()
     t.skills['vocabulary'] = { p: UNLOCK_THRESHOLD - 0.001, n: 5 }
     expect(isUnlocked(greet, G, t)).toBe(false)

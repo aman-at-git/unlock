@@ -13,7 +13,7 @@ export function DontUnderstand({ concept }: { concept: string }) {
 
   async function again() {
     setLoading(true)
-    const strategy = STRATEGIES[tried.length % STRATEGIES.length]
+    const strategy = STRATEGIES[tried.length % STRATEGIES.length] ?? 'simple explanation'
     try {
       const e = await explain(concept, strategy, tried)
       setText(e.text)

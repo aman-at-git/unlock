@@ -254,7 +254,7 @@ check(
 )
 check(
   'so every tile is capitalised, hiding the opener',
-  (pronoun.tiles ?? []).every((t) => t[0] === t[0].toUpperCase()),
+  (pronoun.tiles ?? []).every((t) => t.charAt(0) === t.charAt(0).toUpperCase()),
 )
 check('and the answer is untouched', pronoun.answer === 'I pay eight hundred dollars for rent')
 

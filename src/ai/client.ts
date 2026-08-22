@@ -46,8 +46,10 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** The API tells us how long to wait; prefer that over guessing. */
 function retryAfterMs(err: unknown, attempt: number): number {
-  const m = /"retryDelay":\s*"(\d+(?:\.\d+)?)s"/.exec(String((err as Error)?.message ?? ''))
-  if (m) return Math.ceil(parseFloat(m[1]) * 1000) + BACKOFF_JITTER_MS
+  const askedFor = /"retryDelay":\s*"(\d+(?:\.\d+)?)s"/.exec(
+    String((err as Error)?.message ?? ''),
+  )?.[1]
+  if (askedFor !== undefined) return Math.ceil(parseFloat(askedFor) * 1000) + BACKOFF_JITTER_MS
   return (
     Math.min(MAX_BACKOFF_MS, 2 ** attempt * BACKOFF_BASE_MS) + Math.random() * BACKOFF_JITTER_MS
   )

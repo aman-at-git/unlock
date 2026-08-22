@@ -29,19 +29,19 @@ export function deTell(item: Item): Item {
 
   // Whichever tile the answer starts with is the one wearing the capital letter.
   const opener = tiles.find((t) => t && answer.toLowerCase().startsWith(t.toLowerCase()))
-  if (opener && opener[0] !== opener[0].toLowerCase()) {
+  if (opener && opener.charAt(0) !== opener.charAt(0).toLowerCase()) {
     // "I pay eight hundred dollars" must not become "i pay" — the English pronoun is
     // always capitalised, and leaving it wrong looks careless. Uniformly capitalising
     // every tile hides the opener just as well as lowering it.
     if (/^I\b/.test(opener)) {
       return {
         ...item,
-        tiles: tiles.map((t) => (t ? t[0].toUpperCase() + t.slice(1) : t)),
+        tiles: tiles.map((t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t)),
         answer,
       }
     }
 
-    const lowered = opener[0].toLowerCase() + opener.slice(1)
+    const lowered = opener.charAt(0).toLowerCase() + opener.slice(1)
     tiles = tiles.map((t) => (t === opener ? lowered : t))
     return { ...item, tiles, answer: lowered + answer.slice(opener.length) }
   }
@@ -69,7 +69,7 @@ export function splitTiles(item: Item): { used: string[]; decoys: string[] } {
 /** True when the tiles betray their own order. Used by the tests. */
 export function leaksOrder(item: Item): boolean {
   if (item.kind !== 'build' || !item.tiles?.length) return false
-  const capitalised = item.tiles.filter((t) => t && t[0] !== t[0].toLowerCase())
+  const capitalised = item.tiles.filter((t) => t && t.charAt(0) !== t.charAt(0).toLowerCase())
   const punctuated = item.tiles.filter((t) => TERMINAL.test(t))
   // Exactly one capitalised tile points at the start; any terminal punctuation
   // points at the end.

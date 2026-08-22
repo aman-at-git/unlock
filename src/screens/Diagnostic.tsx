@@ -94,8 +94,8 @@ export function Diagnostic({ world, onDone }: { world: World; onDone: () => void
         const rest = q.slice(1)
         // Struggled here — pull anything else testing this skill to the front.
         if (weak && items) {
-          const same = rest.filter((i) => items[i].skills[0] === skill)
-          const other = rest.filter((i) => items[i].skills[0] !== skill)
+          const same = rest.filter((i) => items[i]?.skills[0] === skill)
+          const other = rest.filter((i) => items[i]?.skills[0] !== skill)
           return [...same, ...other]
         }
         return rest

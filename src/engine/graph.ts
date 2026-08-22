@@ -26,8 +26,9 @@ export function validateGraph(nodes: WorldNode[] | undefined): string | null {
   }
 
   const roots = nodes.filter((n) => n.level === 0)
-  if (roots.length !== 1) return `expected exactly 1 node at level 0, got ${roots.length}`
-  if (roots[0].prereqs?.length) return `the level 0 node "${roots[0].id}" must have no prereqs`
+  const root = roots[0]
+  if (roots.length !== 1 || !root) return `expected exactly 1 node at level 0, got ${roots.length}`
+  if (root.prereqs?.length) return `the level 0 node "${root.id}" must have no prereqs`
 
   for (let lvl = 0; lvl <= MAX_LEVEL; lvl++) {
     if (!nodes.some((n) => n.level === lvl)) return `no nodes at level ${lvl}`
@@ -80,8 +81,9 @@ export function repairGraph(input: WorldNode[]): WorldNode[] {
   // exactly one starting area
   const byLevel = [...nodes].sort((a, b) => a.level - b.level)
   const roots = byLevel.filter((n) => n.level === 0)
-  if (roots.length === 0 && byLevel.length) {
-    byLevel[0].level = 0
+  const lowest = byLevel[0]
+  if (roots.length === 0 && lowest) {
+    lowest.level = 0
   } else if (roots.length > 1) {
     for (const extra of roots.slice(1)) extra.level = 1
   }

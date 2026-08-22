@@ -160,7 +160,8 @@ export function visibilityMap(graph: Graph, state: LearnerState): Record<string,
   const out: Record<string, Visibility> = {}
 
   const visit = (node: WorldNode): Visibility => {
-    if (out[node.id]) return out[node.id]
+    const cached = out[node.id]
+    if (cached) return cached
 
     if (isUnlocked(node, graph, state)) return (out[node.id] = 'UNLOCKED')
 
@@ -228,7 +229,6 @@ export function overconfidentSkills(state: LearnerState): string[] {
 
 /** The strategy that has served this learner best so far. */
 export function bestStrategy(state: LearnerState, fallback: string): string {
-  const entries = Object.entries(state.strategyScores)
-  if (!entries.length) return fallback
-  return entries.sort((a, b) => b[1] - a[1])[0][0]
+  const best = Object.entries(state.strategyScores).sort((a, b) => b[1] - a[1])[0]
+  return best ? best[0] : fallback
 }
