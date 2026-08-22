@@ -1,0 +1,112 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import '@fontsource-variable/geist';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: 'Geist Variable', sans-serif;
+
+  /* brand accent — the "unlocked" colour, used for mastery and progress */
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+}
+
+:root {
+  --radius: 0.7rem;
+  --brand: oklch(0.77 0.15 162);
+  --brand-foreground: oklch(0.2 0.03 162);
+
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+}
+
+/*
+ * The app ships dark-only. These override shadcn's neutral defaults with the
+ * near-black the brand uses, and put the emerald on the focus ring so keyboard
+ * focus reads as "unlocked" too.
+ */
+.dark {
+  --brand: oklch(0.8 0.16 162);
+  --brand-foreground: oklch(0.19 0.03 162);
+
+  --background: oklch(0.145 0.005 285);
+  --foreground: oklch(0.92 0.003 285);
+  --card: oklch(0.185 0.005 285);
+  --card-foreground: oklch(0.92 0.003 285);
+  --popover: oklch(0.195 0.005 285);
+  --popover-foreground: oklch(0.92 0.003 285);
+  --primary: oklch(0.95 0.002 285);
+  --primary-foreground: oklch(0.18 0.005 285);
+  --secondary: oklch(0.25 0.005 285);
+  --secondary-foreground: oklch(0.92 0.003 285);
+  --muted: oklch(0.24 0.005 285);
+  --muted-foreground: oklch(0.63 0.008 285);
+  --accent: oklch(0.26 0.006 285);
+  --accent-foreground: oklch(0.95 0.002 285);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(0.28 0.006 285);
+  --input: oklch(0.3 0.006 285);
+  --ring: oklch(0.7 0.13 162);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  html {
+    @apply font-sans;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+}
