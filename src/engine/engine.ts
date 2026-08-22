@@ -7,6 +7,17 @@ export const UNLOCK_THRESHOLD = 0.7
 /** Gap between claimed confidence and actual mastery that counts as overconfident. */
 export const OVERCONFIDENCE_GAP = 0.3
 
+/** EMA learning rate for a skill's first few attempts vs. the steady state. */
+const EMA_ALPHA_EARLY = 0.45
+const EMA_ALPHA_STEADY = 0.25
+const EARLY_ATTEMPTS = 3
+
+/** EMA rate for the learner's self-reported confidence. */
+const CONFIDENCE_ALPHA = 0.35
+
+/** Upstream mastery at or above this means the struggle is with the node itself. */
+const ROOT_CAUSE_CUTOFF = 0.6
+
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x))
 
 export function emptyState(): LearnerState {
@@ -33,7 +44,7 @@ export function nodeMastery(node: WorldNode, state: LearnerState): number {
  * the visible 41% -> 73% jump without faking anything.
  */
 function nextP(prev: number, n: number, score: number): number {
-  const alpha = n < 3 ? 0.45 : 0.25
+  const alpha = n < EARLY_ATTEMPTS ? EMA_ALPHA_EARLY : EMA_ALPHA_STEADY
   return clamp01(prev + alpha * (score - prev))
 }
 
@@ -75,12 +86,14 @@ export function applyEvidence(
     // makes overconfidence detectable at all.
     const prevConf = confidence[skill]
     const signal = clamp01(opts.selfConfidence ?? evidence.learnerConfidenceSignal ?? 0.5)
-    confidence[skill] = prevConf === undefined ? signal : prevConf + 0.35 * (signal - prevConf)
+    confidence[skill] =
+      prevConf === undefined ? signal : prevConf + CONFIDENCE_ALPHA * (signal - prevConf)
   }
 
   // Credit whichever teaching strategy preceded this answer.
   if (opts.strategy) {
-    strategyScores[opts.strategy] = (strategyScores[opts.strategy] ?? 0) + Math.round(deltaSum * 100)
+    strategyScores[opts.strategy] =
+      (strategyScores[opts.strategy] ?? 0) + Math.round(deltaSum * 100)
   }
 
   const failures = { ...state.failures }
@@ -194,7 +207,7 @@ export function findRootCause(
   }
 
   // Everything upstream is solid — the difficulty really is with this concept itself.
-  if (worst && worst.mastery >= 0.6) return null
+  if (worst && worst.mastery >= ROOT_CAUSE_CUTOFF) return null
   return worst
 }
 

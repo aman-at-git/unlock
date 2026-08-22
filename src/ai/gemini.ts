@@ -157,7 +157,9 @@ async function callAI<T>(
     const contents = [
       {
         role: 'user',
-        parts: lastErr ? [...parts, { text: `Your last reply was rejected: ${lastErr}. Fix it.` }] : parts,
+        parts: lastErr
+          ? [...parts, { text: `Your last reply was rejected: ${lastErr}. Fix it.` }]
+          : parts,
       },
     ]
 
@@ -458,12 +460,16 @@ export async function evaluateAnswer(args: {
     }
   }
 
+  // Belt-and-braces length cap: the UI already limits input, but this seam is the
+  // last line between arbitrary text and token spend.
+  const learnerAnswer = args.learnerAnswer.slice(0, 2000)
+
   const parts: Part[] = [
     {
       text: `Question: ${args.question}
 ${args.expected ? `Reference answer: ${args.expected}` : ''}
 Skills exercised: ${args.skills.join(', ')}
-Learner's answer: ${args.learnerAnswer || '(spoken — listen to the attached audio)'}`,
+Learner's answer: ${learnerAnswer || '(spoken — listen to the attached audio)'}`,
     },
   ]
   if (args.audio) parts.push({ inlineData: args.audio })

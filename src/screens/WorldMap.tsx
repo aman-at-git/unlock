@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Lock } from 'lucide-react'
 import type { Graph, LearnerState, Visibility, WorldNode } from '@/types'
 import { lockReasons, nodeMastery, visibilityMap } from '@/engine/engine'
@@ -43,12 +44,12 @@ export function WorldMap({
   onOpen: (node: WorldNode) => void
   onProfile: () => void
 }) {
-  const vis = visibilityMap(graph, state)
-  const { pos, boardW, boardH } = layout(graph)
+  const vis = useMemo(() => visibilityMap(graph, state), [graph, state])
+  const { pos, boardW, boardH } = useMemo(() => layout(graph), [graph])
   const open = graph.nodes.filter((n) => vis[n.id] === 'UNLOCKED').length
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-10">
+    <main className="mx-auto max-w-5xl px-6 py-10">
       <header className="mb-8 flex items-end justify-between gap-4">
         <div>
           <p className="text-muted-foreground/70 text-xs tracking-[0.2em]">YOUR WORLD</p>
@@ -76,9 +77,7 @@ export function WorldMap({
                     y1={a.y + CARD_H}
                     x2={b.x + CARD_W / 2}
                     y2={b.y}
-                    className={
-                      vis[n.id] === 'UNLOCKED' ? 'stroke-brand/50' : 'stroke-border'
-                    }
+                    className={vis[n.id] === 'UNLOCKED' ? 'stroke-brand/50' : 'stroke-border'}
                     strokeWidth={1.5}
                   />
                 )
@@ -103,7 +102,7 @@ export function WorldMap({
           })}
         </div>
       </div>
-    </div>
+    </main>
   )
 }
 
@@ -127,9 +126,12 @@ function NodeCard({
     return (
       <Card
         style={style}
+        aria-label="Undiscovered area"
         className="bg-card/30 absolute flex items-center justify-center rounded-xl border-transparent p-3 blur-[5px] select-none"
       >
-        <span className="text-muted-foreground/60 text-2xl">???</span>
+        <span aria-hidden="true" className="text-muted-foreground/60 text-2xl">
+          ???
+        </span>
       </Card>
     )
   }
@@ -142,7 +144,9 @@ function NodeCard({
         className="bg-card/30 absolute gap-0 overflow-hidden rounded-xl p-3 opacity-70"
       >
         <div className="text-muted-foreground flex items-center gap-1.5 text-sm">
-          <span className="opacity-50 grayscale">{node.emoji}</span>
+          <span aria-hidden="true" className="opacity-50 grayscale">
+            {node.emoji}
+          </span>
           <span className="truncate">{node.title}</span>
           <Lock className="ml-auto size-3 shrink-0" />
         </div>
@@ -164,7 +168,12 @@ function NodeCard({
       role="button"
       tabIndex={0}
       onClick={onOpen}
-      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onOpen()}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault() // Space must activate, not scroll the map
+          onOpen()
+        }
+      }}
       style={style}
       className={cn(
         'bg-card absolute cursor-pointer gap-0 rounded-xl p-3 text-left transition',
@@ -172,14 +181,21 @@ function NodeCard({
       )}
     >
       <div className="flex items-center gap-1.5 text-sm">
-        <span>{node.emoji}</span>
+        <span aria-hidden="true">{node.emoji}</span>
         <span className="truncate font-medium">{node.title}</span>
       </div>
       <p className="text-muted-foreground mt-1 line-clamp-2 text-[11px] leading-snug">
         {node.blurb}
       </p>
       <div className="absolute inset-x-3 bottom-3">
-        <div className="bg-secondary h-1 overflow-hidden rounded-full">
+        <div
+          role="progressbar"
+          aria-label={`${node.title} mastery`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(m * 100)}
+          className="bg-secondary h-1 overflow-hidden rounded-full"
+        >
           <div
             className="bg-brand h-full rounded-full transition-[width] duration-700"
             style={{ width: `${Math.round(m * 100)}%` }}

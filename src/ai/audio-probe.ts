@@ -40,7 +40,9 @@ const samples = new Float32Array(pcm.length / 2)
 for (let i = 0; i < samples.length; i++) samples[i] = pcm.readInt16LE(i * 2) / 32768
 
 const wav = encodeWav(samples, 24000)
-console.log(`WAV built: ${(wav.byteLength / 1024).toFixed(0)} KB, ${(samples.length / 24000).toFixed(1)}s`)
+console.log(
+  `WAV built: ${(wav.byteLength / 1024).toFixed(0)} KB, ${(samples.length / 24000).toFixed(1)}s`,
+)
 
 console.log('\nGrading it as a spoken answer…')
 const ev = await evaluateAnswer({

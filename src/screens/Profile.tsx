@@ -1,7 +1,9 @@
+import { useMemo } from 'react'
 import { ArrowLeft, TriangleAlert } from 'lucide-react'
 import type { Graph, LearnerState } from '@/types'
 import { allSkills } from '@/engine/graph'
 import { masteryOf, overconfidentSkills } from '@/engine/engine'
+import { formatSkill } from '@/lib/format'
 import { MasteryBar } from '@/components/MasteryBar'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -19,12 +21,15 @@ export function Profile({
   onBack: () => void
   onReset: () => void
 }) {
-  const skills = allSkills(graph)
-  const over = overconfidentSkills(state)
-  const strategies = Object.entries(state.strategyScores).sort((a, b) => b[1] - a[1])
+  const skills = useMemo(() => allSkills(graph), [graph])
+  const over = useMemo(() => overconfidentSkills(state), [state])
+  const strategies = useMemo(
+    () => Object.entries(state.strategyScores).sort((a, b) => b[1] - a[1]),
+    [state.strategyScores],
+  )
 
   return (
-    <div className="mx-auto max-w-md px-6 py-10">
+    <main className="mx-auto max-w-md px-6 py-10">
       <Button variant="ghost" size="sm" onClick={onBack} className="text-muted-foreground -ml-2">
         <ArrowLeft className="size-4" /> map
       </Button>
@@ -56,8 +61,8 @@ export function Profile({
           <TriangleAlert className="size-4 text-amber-400" />
           <AlertTitle className="text-amber-400">Overconfident</AlertTitle>
           <AlertDescription>
-            You're surer of <strong>{over.map((s) => s.replace(/_/g, ' ')).join(', ')}</strong>{' '}
-            than your answers are. That's the gap worth closing first.
+            You're surer of <strong>{over.map(formatSkill).join(', ')}</strong> than your answers
+            are. That's the gap worth closing first.
           </AlertDescription>
         </Alert>
       )}
@@ -92,6 +97,6 @@ export function Profile({
       >
         reset everything
       </Button>
-    </div>
+    </main>
   )
 }

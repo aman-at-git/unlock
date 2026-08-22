@@ -4,6 +4,7 @@ import { startRecording, type Recorder, type Recording } from '@/lib/audio'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { MAX_ANSWER_LENGTH } from '@/lib/limits'
 
 type Mode = 'idle' | 'recording' | 'encoding' | 'denied'
 
@@ -66,17 +67,17 @@ export function VoiceAnswer({
         {mode === 'denied' && (
           <Alert>
             <Mic className="size-4" />
-            <AlertDescription>
-              No microphone access — type your answer instead.
-            </AlertDescription>
+            <AlertDescription>No microphone access — type your answer instead.</AlertDescription>
           </Alert>
         )}
         <Input
           autoFocus
           value={text}
+          maxLength={MAX_ANSWER_LENGTH}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && text.trim() && onType(text.trim())}
           placeholder="Type what you would say"
+          aria-label="Type what you would say"
           className="h-12"
         />
         <Button

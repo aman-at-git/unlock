@@ -20,7 +20,7 @@ export type Store = {
 
 function localStore(uid: string): Store {
   const key = (k: string) => `unlock:${uid}:${k}`
-  const read = <T,>(k: string): T | null => {
+  const read = <T>(k: string): T | null => {
     const raw = localStorage.getItem(key(k))
     return raw ? (JSON.parse(raw) as T) : null
   }

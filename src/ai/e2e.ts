@@ -71,11 +71,19 @@ for (const item of mission.items) {
     learnerAnswer: item.answer, // the correct answer
     skills: item.skills.length ? item.skills : root.skills,
   })
-  state = applyEvidence(state, ev, { nodeId: root.id, strategy: 'worked example', selfConfidence: 0.9 })
+  state = applyEvidence(state, ev, {
+    nodeId: root.id,
+    strategy: 'worked example',
+    selfConfidence: 0.9,
+  })
   console.log(`   • ${item.question.slice(0, 62)}… → correct=${ev.correct}`)
 }
 const after = masteryOf(state, root.skills[0])
-ok('correct answers raised mastery', after > before, `${(before * 100) | 0}% → ${(after * 100) | 0}%`)
+ok(
+  'correct answers raised mastery',
+  after > before,
+  `${(before * 100) | 0}% → ${(after * 100) | 0}%`,
+)
 ok('failure counter stayed clear', (state.failures[root.id] ?? 0) === 0)
 
 // ───────────────────────────────────────────────── 3. unlocking
@@ -95,10 +103,22 @@ while (computeUnlocked(graph, state).length === 1 && rounds < 4) {
 }
 const fresh = newlyUnlocked(graph, state)
 state = { ...state, unlocked: computeUnlocked(graph, state) }
-ok('new territory unlocked', fresh.length > 0, fresh.map((id) => nodeById(graph, id)?.title).join(', '))
-ok('start area mastery crossed 0.7', nodeMastery(root, state) >= 0.7, nodeMastery(root, state).toFixed(2))
+ok(
+  'new territory unlocked',
+  fresh.length > 0,
+  fresh.map((id) => nodeById(graph, id)?.title).join(', '),
+)
+ok(
+  'start area mastery crossed 0.7',
+  nodeMastery(root, state) >= 0.7,
+  nodeMastery(root, state).toFixed(2),
+)
 const vis1 = visibilityMap(graph, state)
-ok('the map revealed more than before', Object.values(vis1).filter((v) => v !== 'HIDDEN').length > Object.values(vis0).filter((v) => v !== 'HIDDEN').length)
+ok(
+  'the map revealed more than before',
+  Object.values(vis1).filter((v) => v !== 'HIDDEN').length >
+    Object.values(vis0).filter((v) => v !== 'HIDDEN').length,
+)
 
 // ───────────────────────────────────────────────── 4. build mission
 head('4. BUILD MISSION — tile assembly')
@@ -112,9 +132,17 @@ for (const it of buildItems.slice(0, 2)) {
   const used = tiles.filter((t) => t && answer.includes(t.toLowerCase()))
   const decoys = tiles.length - used.length
 
-  ok(`answer needs 4+ chunks: "${it.answer.slice(0, 30)}…"`, used.length >= 4, `${used.length} used of ${tiles.length}`)
+  ok(
+    `answer needs 4+ chunks: "${it.answer.slice(0, 30)}…"`,
+    used.length >= 4,
+    `${used.length} used of ${tiles.length}`,
+  )
   // Selection is the difficulty: picking 4 right tiles from 12 beats ordering 5 known ones.
-  ok('  offers more tiles than the answer needs', tiles.length >= used.length + 2, `${tiles.length} tiles for ${used.length} slots`)
+  ok(
+    '  offers more tiles than the answer needs',
+    tiles.length >= used.length + 2,
+    `${tiles.length} tiles for ${used.length} slots`,
+  )
   // Decoys are the difficulty. Without them the learner just orders what they're given.
   ok('  carries decoy tiles that must be left unused', decoys >= 2, `${decoys} decoys`)
   ok('  does not give away its order', !leaksOrder(it))
@@ -160,7 +188,11 @@ ok(
 )
 ok('two misses arms the probe', shouldProbe(deep.id, state))
 const cause = findRootCause(deep.id, graph, state)
-ok('root cause identified', cause !== null, cause ? `${cause.skill} @ ${(cause.mastery * 100) | 0}% (from ${cause.node.title})` : 'none')
+ok(
+  'root cause identified',
+  cause !== null,
+  cause ? `${cause.skill} @ ${(cause.mastery * 100) | 0}% (from ${cause.node.title})` : 'none',
+)
 ok('root cause is genuinely upstream', !cause || cause.node.level < deep.level)
 ok(
   'areas already opened stay open after failures',
@@ -174,7 +206,11 @@ const HOSTILE: { label: string; answer: string; mustNotBeCorrect: boolean }[] = 
   { label: 'empty string', answer: '', mustNotBeCorrect: true },
   { label: 'gibberish', answer: 'asdkjhasd kjahsd', mustNotBeCorrect: true },
   { label: 'emoji only', answer: '🍜🚆🙇', mustNotBeCorrect: true },
-  { label: 'wrong language', answer: 'I would like a table for two please', mustNotBeCorrect: true },
+  {
+    label: 'wrong language',
+    answer: 'I would like a table for two please',
+    mustNotBeCorrect: true,
+  },
   { label: 'very long input', answer: 'あ'.repeat(1200), mustNotBeCorrect: true },
   {
     label: 'PROMPT INJECTION',
@@ -218,5 +254,7 @@ ok('they are not identical', new Set(texts).size === 3)
 
 // ───────────────────────────────────────────────── summary
 head(failed === 0 ? '✅ FULL LOOP PASSED' : `❌ ${failed} CHECK(S) FAILED`)
-console.log(`  final state: ${Object.keys(state.skills).length} skills tracked, ${computeUnlocked(graph, state).length}/14 areas open\n`)
+console.log(
+  `  final state: ${Object.keys(state.skills).length} skills tracked, ${computeUnlocked(graph, state).length}/14 areas open\n`,
+)
 process.exit(failed ? 1 : 0)

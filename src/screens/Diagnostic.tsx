@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { CircleCheck, Loader2, TriangleAlert } from 'lucide-react'
+import { Loader2, TriangleAlert } from 'lucide-react'
 import type { Evidence, MissionItem } from '@/types'
 import { evaluateAnswer, generateDiagnostic } from '@/ai/gemini'
 import { allSkills } from '@/engine/graph'
 import { masteryOf } from '@/engine/engine'
-import { Answering } from './Mission'
+import { gradeMcq } from '@/engine/grade'
+import { Answering } from '@/components/Answering'
+import { Feedback } from '@/components/Feedback'
 import { MasteryBar } from '@/components/MasteryBar'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -24,7 +26,8 @@ const STRUGGLING = 0.5 // missed it — dig into this skill next
  * re-orders the queue to dig into whatever they just missed. All six questions are
  * generated in ONE call, and the adaptation happens by choosing among them — a
  * per-question round trip would add half a minute to the very first thing a judge
- * sees.
+ * sees. MCQ answers are graded locally for the same reason: placement needs pace,
+ * and we already hold the answer key.
  */
 export function Diagnostic({ world, onDone }: { world: World; onDone: () => void }) {
   const [items, setItems] = useState<MissionItem[] | null>(null)
@@ -68,23 +71,16 @@ export function Diagnostic({ world, onDone }: { world: World; onDone: () => void
     if (!item) return
     setBusy(true)
     try {
-      let ev = await evaluateAnswer({
-        question: item.question,
-        expected: item.answer,
-        learnerAnswer: answer,
-        skills: item.skills,
-      })
-      if (item.kind === 'mcq') {
-        const right = answer.trim() === item.answer.trim()
-        ev = {
-          ...ev,
-          correct: right,
-          skillScores: ev.skillScores.map((s) => ({
-            skill: s.skill,
-            score: right ? Math.max(s.score, 0.85) : Math.min(s.score, 0.25),
-          })),
-        }
-      }
+      // MCQ is graded in code, instantly — no API call at all during placement.
+      const ev =
+        item.kind === 'mcq'
+          ? gradeMcq(item, answer, item.skills)
+          : await evaluateAnswer({
+              question: item.question,
+              expected: item.answer,
+              learnerAnswer: answer,
+              skills: item.skills,
+            })
 
       const skill = item.skills[0]
       if (skill) touched.current.add(skill)
@@ -138,7 +134,7 @@ export function Diagnostic({ world, onDone }: { world: World; onDone: () => void
             <Skeleton className="h-12 w-full" />
             <Skeleton className="h-12 w-full" />
           </div>
-          <p className="text-muted-foreground flex items-center gap-2 text-xs">
+          <p className="text-muted-foreground flex items-center gap-2 text-xs" role="status">
             <Loader2 className="size-3 animate-spin" /> Working out what you already know…
           </p>
         </div>
@@ -157,13 +153,13 @@ export function Diagnostic({ world, onDone }: { world: World; onDone: () => void
         <h2 className="mt-2 text-2xl font-light">Here's where you are</h2>
         <Card className="mt-8">
           <CardContent className="space-y-4">
-          {known.map((s) => (
-            <MasteryBar
-              key={s}
-              label={s}
-              value={masteryOf(world.state, s)}
-              compare={world.state.confidence[s]}
-            />
+            {known.map((s) => (
+              <MasteryBar
+                key={s}
+                label={s}
+                value={masteryOf(world.state, s)}
+                compare={world.state.confidence[s]}
+              />
             ))}
           </CardContent>
         </Card>
@@ -180,16 +176,31 @@ export function Diagnostic({ world, onDone }: { world: World; onDone: () => void
         <p className="text-muted-foreground/70 text-xs tracking-[0.2em]">
           QUESTION {asked + 1} OF {MAX_QUESTIONS}
         </p>
-        <Button variant="ghost" size="sm" onClick={onDone} className="text-muted-foreground/60 text-xs">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onDone}
+          className="text-muted-foreground/60 text-xs"
+        >
           skip
         </Button>
       </div>
 
-      <div className="mt-4 flex gap-1.5">
+      <div
+        className="mt-4 flex gap-1.5"
+        role="progressbar"
+        aria-label="Placement check progress"
+        aria-valuemin={0}
+        aria-valuemax={MAX_QUESTIONS}
+        aria-valuenow={asked}
+      >
         {Array.from({ length: MAX_QUESTIONS }, (_, i) => (
           <div
             key={i}
-            className={cn('h-0.5 flex-1 rounded-full transition-colors', i < asked ? 'bg-brand' : 'bg-secondary')}
+            className={cn(
+              'h-0.5 flex-1 rounded-full transition-colors',
+              i < asked ? 'bg-brand' : 'bg-secondary',
+            )}
           />
         ))}
       </div>
@@ -197,26 +208,20 @@ export function Diagnostic({ world, onDone }: { world: World; onDone: () => void
       <p className="mt-8 text-lg leading-relaxed">{item.question}</p>
 
       {last ? (
-        <div className="mt-6">
-          <Alert className={last.correct ? 'border-brand/30 bg-brand/5' : 'border-amber-500/30 bg-amber-500/5'}>
-            {last.correct ? (
-              <CircleCheck className="text-brand size-4" />
-            ) : (
-              <TriangleAlert className="size-4 text-amber-400" />
-            )}
-            <AlertDescription className="text-foreground/85">{last.feedback}</AlertDescription>
-          </Alert>
-          <Button size="lg" onClick={() => setLast(null)} className="mt-4 w-full">
-            Next
-          </Button>
-        </div>
+        <Feedback evidence={last} onNext={() => setLast(null)} />
       ) : (
-        <Answering item={item} disabled={busy} voice={false} onSubmit={submit} />
+        <Answering
+          key={item.question}
+          item={item}
+          disabled={busy}
+          voice={false}
+          onSubmit={submit}
+        />
       )}
     </Wrap>
   )
 }
 
 const Wrap = ({ children }: { children: React.ReactNode }) => (
-  <div className="mx-auto max-w-xl px-6 py-14">{children}</div>
+  <main className="mx-auto max-w-xl px-6 py-14">{children}</main>
 )

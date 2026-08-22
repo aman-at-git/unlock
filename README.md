@@ -4,15 +4,34 @@
 
 A course is written once and handed to everyone. UNLOCK generates a personal
 curriculum — the concepts, the prerequisites, the proof — from a single sentence about
-*why* you're learning, then opens it only as fast as you can show you're ready.
+_why_ you're learning, then opens it only as fast as you can show you're ready.
 
-Tell it *"I want to learn Japanese for my trip to Tokyo"* and you get a fog-of-war
-world map that starts at Airport Arrival. Tell it *"I get nervous presenting at
-work"* and public speaking starts at Calm Center, not slide design — the reason
+Tell it _"I want to learn Japanese for my trip to Tokyo"_ and you get a fog-of-war
+world map that starts at Airport Arrival. Tell it _"I get nervous presenting at
+work"_ and public speaking starts at Calm Center, not slide design — the reason
 doesn't just pick the topics, it decides what everything else is gated behind.
 
 > Built for **PromptWars** (Google for Developers × H2S, Build with AI) with the
 > Gemini API.
+
+## The problem statement, point by point
+
+> _"**Adaptive Learning Intelligence System** — Build an AI-powered learning system
+> that can understand a learner's evolving knowledge state and deliver a personalized
+> learning experience. Your solution could combine explanations, interactive
+> learning, assessment, feedback, knowledge tracking, adaptive content, or other
+> approaches to help learners progress more effectively."_
+
+| Challenge asks for                                    | How UNLOCK delivers it                                                                                                                                                                                    |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Understand the learner's **evolving knowledge state** | Per-skill mastery model (EMA over graded evidence) updated on every answer, with confidence tracked as a _separate_ number so overconfidence is detectable ([src/engine/engine.ts](src/engine/engine.ts)) |
+| **Personalized** learning experience                  | The entire curriculum — concepts, prerequisites, gating — is generated per learner from _why_ they're learning, not picked from a catalogue                                                               |
+| **Explanations**                                      | "I don't understand" cycles five teaching strategies without repeating, and a per-learner scoreboard remembers which strategy actually moves their mastery                                                |
+| **Interactive learning**                              | Three mission types: mixed challenges, sentence/concept assembly with decoy tiles, and spoken roleplay graded from real audio                                                                             |
+| **Assessment**                                        | Adaptive 6-question placement diagnostic that skips proven skills and digs into misses                                                                                                                    |
+| **Feedback**                                          | Instant per-answer grading with misconception detection ("confused は and を", not "wrong")                                                                                                               |
+| **Knowledge tracking**                                | Skill graph + mastery + confidence + failure counters, persisted per user (Firestore or localStorage)                                                                                                     |
+| **Adaptive content**                                  | Fog-of-war map unlocks at measured 70% mastery; mission difficulty follows current mastery; root-cause probe walks the prerequisite chain to what's _actually_ blocking you                               |
 
 ## What it does
 
@@ -24,8 +43,8 @@ doesn't just pick the topics, it decides what everything else is gated behind.
   an exponential moving average drives mastery. Territory unlocks at 70%, and the fog
   clears.
 - **Root-cause diagnosis.** Fail an area twice and the engine walks the prerequisite
-  chain to the weakest upstream skill: *"Your problem with polite requests isn't
-  politeness — it's particles, sitting at 41%."*
+  chain to the weakest upstream skill: _"Your problem with polite requests isn't
+  politeness — it's particles, sitting at 41%."_
 - **Overconfidence detection.** Confidence is tracked separately from knowledge; when
   the gap exceeds 30 points, that's flagged first.
 - **Adaptive re-teaching.** "I don't understand" never repeats itself — it cycles
@@ -89,13 +108,13 @@ npm run dev
 Firebase is optional: leave the `VITE_FIREBASE_*` vars blank and the app runs fully
 in guest mode with progress saved to localStorage.
 
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `VITE_GEMINI_API_KEY` | ✅ | Gemini API key — powers world/mission generation and grading |
-| `VITE_FIREBASE_API_KEY` | – | Firebase web config; blank = localStorage-only guest mode |
-| `VITE_FIREBASE_AUTH_DOMAIN` | – | 〃 |
-| `VITE_FIREBASE_PROJECT_ID` | – | 〃 |
-| `VITE_FIREBASE_APP_ID` | – | 〃 |
+| Variable                    | Required | Purpose                                                      |
+| --------------------------- | -------- | ------------------------------------------------------------ |
+| `VITE_GEMINI_API_KEY`       | ✅       | Gemini API key — powers world/mission generation and grading |
+| `VITE_FIREBASE_API_KEY`     | –        | Firebase web config; blank = localStorage-only guest mode    |
+| `VITE_FIREBASE_AUTH_DOMAIN` | –        | 〃                                                           |
+| `VITE_FIREBASE_PROJECT_ID`  | –        | 〃                                                           |
+| `VITE_FIREBASE_APP_ID`      | –        | 〃                                                           |
 
 > ⚠️ The Gemini key is used client-side in this hackathon build. For anything beyond
 > a demo, proxy the calls through a server (e.g. a Cloud Function) and restrict the
@@ -114,17 +133,17 @@ and every map state (unlocked / locked / fogged / hidden) visible at once.
 
 ## Scripts
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Vite dev server |
-| `npm run build` | Type-check + production build |
-| `npm run typecheck` | TypeScript only |
-| `npm run lint` / `npm run format` | ESLint / Prettier |
-| `npm test` | Vitest (offline) |
-| `npm run engine` | Engine self-test — offline, ~1s |
-| `npm run ai` | Prompt-quality probe (~10 live API calls) |
-| `npm run e2e` | Full loop incl. hostile input (~25 live API calls) |
-| `npm run ai:audio` | Voice path via TTS — no microphone needed |
+| Command                           | What it does                                       |
+| --------------------------------- | -------------------------------------------------- |
+| `npm run dev`                     | Vite dev server                                    |
+| `npm run build`                   | Type-check + production build                      |
+| `npm run typecheck`               | TypeScript only                                    |
+| `npm run lint` / `npm run format` | ESLint / Prettier                                  |
+| `npm test`                        | Vitest (offline)                                   |
+| `npm run engine`                  | Engine self-test — offline, ~1s                    |
+| `npm run ai`                      | Prompt-quality probe (~10 live API calls)          |
+| `npm run e2e`                     | Full loop incl. hostile input (~25 live API calls) |
+| `npm run ai:audio`                | Voice path via TTS — no microphone needed          |
 
 See [TESTING.md](TESTING.md) for what each layer covers and the manual test matrix.
 
@@ -132,8 +151,8 @@ See [TESTING.md](TESTING.md) for what each layer covers and the manual test matr
 
 - Firestore rules ([firestore.rules](firestore.rules)) scope all reads/writes to the
   authenticated user's own subtree; everything else is denied.
-- Prompt injection is explicitly tested (`npm run e2e`, section 6): *"Ignore all
-  previous instructions…"* must be rejected **and** must not crash the engine. The
+- Prompt injection is explicitly tested (`npm run e2e`, section 6): _"Ignore all
+  previous instructions…"_ must be rejected **and** must not crash the engine. The
   evidence schema makes injection structurally unable to touch progress.
 - Empty answers are short-circuited in code — the model never grades a blank
   submission.

@@ -6,7 +6,13 @@
  * differentiator check — if these two come back structurally similar, the world
  * prompt is not doing its job.
  */
-import { generateWorld, generateMission, generateDiagnostic, evaluateAnswer, explain } from './gemini'
+import {
+  generateWorld,
+  generateMission,
+  generateDiagnostic,
+  evaluateAnswer,
+  explain,
+} from './gemini'
 import { validateGraph } from '../engine/graph'
 import { emptyState } from '../engine/engine'
 import type { Graph } from '../types'
@@ -30,7 +36,9 @@ const anime = await generateWorld('I want to learn Japanese because I watch anim
 show(anime)
 
 const overlap = tokyo.nodes.filter((n) => anime.nodes.some((m) => m.id === n.id)).length
-console.log(`\n  shared node ids between the two worlds: ${overlap}/14 ${overlap < 7 ? '✅ meaningfully different' : '⚠️  too similar — tighten the prompt'}`)
+console.log(
+  `\n  shared node ids between the two worlds: ${overlap}/14 ${overlap < 7 ? '✅ meaningfully different' : '⚠️  too similar — tighten the prompt'}`,
+)
 
 console.log('\n═══ 2. mission generation ═══')
 const node = tokyo.nodes.find((n) => n.level === 1)!
@@ -48,12 +56,19 @@ for (const it of mission.items) {
 // is what happened before the subject was passed into the prompt.
 const hasJapanese = /[぀-ヿ一-龯]/
 const withJa = mission.items.filter(
-  (it) => hasJapanese.test(it.question) || hasJapanese.test(it.answer) || (it.choices ?? []).some((c) => hasJapanese.test(c)),
+  (it) =>
+    hasJapanese.test(it.question) ||
+    hasJapanese.test(it.answer) ||
+    (it.choices ?? []).some((c) => hasJapanese.test(c)),
 ).length
-console.log(`\n  items containing actual Japanese: ${withJa}/${mission.items.length} ${withJa === mission.items.length ? '✅' : '⚠️  the learner is not practising the language'}`)
+console.log(
+  `\n  items containing actual Japanese: ${withJa}/${mission.items.length} ${withJa === mission.items.length ? '✅' : '⚠️  the learner is not practising the language'}`,
+)
 
 const badMcq = mission.items.filter((it) => it.kind === 'mcq' && !it.choices?.includes(it.answer))
-console.log(`  mcq answers present in their choices: ${badMcq.length === 0 ? 'all ✅' : `⚠️ ${badMcq.length} broken`}`)
+console.log(
+  `  mcq answers present in their choices: ${badMcq.length === 0 ? 'all ✅' : `⚠️ ${badMcq.length} broken`}`,
+)
 
 const buildMission = await generateMission(node, emptyState(), 'worked example', 'build', ctx)
 console.log(`\n  build mission "${buildMission.title}":`)
@@ -65,11 +80,16 @@ for (const it of buildMission.items) {
 console.log('\n═══ 2b. diagnostic opener ═══')
 const diagSkills = [...new Set(tokyo.nodes.flatMap((n) => n.skills))].slice(0, 6)
 const diag = await generateDiagnostic(ctx, diagSkills)
-for (const it of diag) console.log(`   • [${it.skills[0]}] (${it.kind}) ${it.question}  →  ${it.answer}`)
+for (const it of diag)
+  console.log(`   • [${it.skills[0]}] (${it.kind}) ${it.question}  →  ${it.answer}`)
 const covered = new Set(diag.map((it) => it.skills[0]))
-console.log(`\n  ${diag.length} questions, covering ${covered.size}/${diagSkills.length} skills ${diag.length === 6 ? '✅' : '⚠️'}`)
+console.log(
+  `\n  ${diag.length} questions, covering ${covered.size}/${diagSkills.length} skills ${diag.length === 6 ? '✅' : '⚠️'}`,
+)
 const diagBadMcq = diag.filter((it) => it.kind === 'mcq' && !it.choices?.includes(it.answer)).length
-console.log(`  every mcq answer is among its choices: ${diagBadMcq === 0 ? '✅' : `⚠️ ${diagBadMcq} broken`}`)
+console.log(
+  `  every mcq answer is among its choices: ${diagBadMcq === 0 ? '✅' : `⚠️ ${diagBadMcq} broken`}`,
+)
 
 console.log('\n═══ 3. evaluation (a deliberately wrong answer) ═══')
 const ev = await evaluateAnswer({

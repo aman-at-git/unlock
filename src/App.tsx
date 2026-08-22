@@ -1,17 +1,17 @@
-import { useState } from 'react'
+import { Suspense, lazy, useMemo, useState } from 'react'
 import { Lightbulb, Sparkles } from 'lucide-react'
 import type { Mission as MissionT, WorldNode } from '@/types'
 import { useWorld } from '@/app/useWorld'
 import { demoState } from '@/app/demo'
 import { findRootCause, shouldProbe } from '@/engine/engine'
 import { nodeById } from '@/engine/graph'
+import { formatSkill } from '@/lib/format'
 import { useAuth } from '@/lib/auth'
 import { Onboarding } from '@/screens/Onboarding'
 import { WorldMap } from '@/screens/WorldMap'
 import { Mission } from '@/screens/Mission'
 import { Profile } from '@/screens/Profile'
 import { Diagnostic } from '@/screens/Diagnostic'
-import { Landing } from '@/screens/Landing'
 import { TopBar } from '@/components/TopBar'
 import { Button } from '@/components/ui/button'
 import {
@@ -21,6 +21,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+
+// The marketing page is the biggest screen and only ever seen signed-out — keep it
+// out of the main chunk so the app itself loads lean.
+const Landing = lazy(() => import('@/screens/Landing').then((m) => ({ default: m.Landing })))
 
 type View =
   | { s: 'map' }
@@ -38,11 +42,13 @@ export default function App() {
 
   if (!auth.user) {
     return (
-      <Landing
-        onGoogle={() => void auth.signInGoogle()}
-        onGuest={() => void auth.continueAsGuest()}
-        error={auth.error}
-      />
+      <Suspense fallback={<Centered>…</Centered>}>
+        <Landing
+          onGoogle={() => void auth.signInGoogle()}
+          onGuest={() => void auth.continueAsGuest()}
+          error={auth.error}
+        />
+      </Suspense>
     )
   }
 
@@ -151,10 +157,13 @@ function MissionPicker({
   onClose: () => void
   onPick: (type: MissionT['type'], focusSkill?: string) => void
 }) {
-  const cause =
-    node && shouldProbe(node.id, world.state) && world.graph
-      ? findRootCause(node.id, world.graph, world.state)
-      : null
+  const cause = useMemo(
+    () =>
+      node && shouldProbe(node.id, world.state) && world.graph
+        ? findRootCause(node.id, world.graph, world.state)
+        : null,
+    [node, world.graph, world.state],
+  )
 
   const options: { type: MissionT['type']; label: string; hint: string }[] = [
     { type: 'challenge', label: 'Challenge', hint: 'Questions, mixed formats' },
@@ -167,7 +176,7 @@ function MissionPicker({
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <span>{node?.emoji}</span>
+            <span aria-hidden="true">{node?.emoji}</span>
             {node?.title}
           </DialogTitle>
           <DialogDescription>{node?.blurb}</DialogDescription>
@@ -182,8 +191,8 @@ function MissionPicker({
               <Lightbulb className="size-3.5" /> RECOMMENDED
             </p>
             <p className="text-foreground/85 mt-1 text-sm">
-              Fix <strong>{cause.skill.replace(/_/g, ' ')}</strong> first — it's what keeps
-              tripping you here.
+              Fix <strong>{formatSkill(cause.skill)}</strong> first — it's what keeps tripping you
+              here.
             </p>
           </button>
         )}
@@ -223,7 +232,12 @@ function Reveal({ titles, onClose }: { titles: string[]; onClose: () => void }) 
               {t}
             </p>
           ))}
-          <Button variant="ghost" size="sm" onClick={onClose} className="text-muted-foreground mt-8">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onClose}
+            className="text-muted-foreground mt-8"
+          >
             Continue
           </Button>
         </div>

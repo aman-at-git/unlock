@@ -20,9 +20,7 @@ export function MiniMap({
       <CardContent className="flex h-full flex-col gap-4 px-4">
         <div>
           <p className="text-foreground/80 line-clamp-2 text-[13px] leading-snug">“{goal}”</p>
-          <p className="text-brand mt-2.5 text-[10px] leading-tight tracking-[0.14em]">
-            {subject}
-          </p>
+          <p className="text-brand mt-2.5 text-[10px] leading-tight tracking-[0.14em]">{subject}</p>
         </div>
 
         <div className="mt-auto space-y-1.5">

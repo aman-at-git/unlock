@@ -3,6 +3,7 @@ import { ArrowRight, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
+import { MAX_GOAL_LENGTH } from '@/lib/limits'
 
 /**
  * Short label to scan, full sentence to submit.
@@ -43,15 +44,15 @@ export function Onboarding({
   const [goal, setGoal] = useState('')
 
   return (
-    <div className="mx-auto flex min-h-full max-w-xl flex-col justify-center px-6 py-20">
+    <main className="mx-auto flex min-h-full max-w-xl flex-col justify-center px-6 py-20">
       <h1 className="text-3xl leading-snug font-light">
         What do you want to learn,
         <br />
         and what for?
       </h1>
       <p className="text-muted-foreground mt-3 text-sm">
-        Say the reason, not just the topic. It decides what you start with, and what everything
-        else is gated behind.
+        Say the reason, not just the topic. It decides what you start with, and what everything else
+        is gated behind.
       </p>
 
       <form
@@ -64,22 +65,26 @@ export function Onboarding({
         <Input
           autoFocus
           value={goal}
+          maxLength={MAX_GOAL_LENGTH}
           onChange={(e) => setGoal(e.target.value)}
           placeholder="I want to learn…"
+          aria-label="What do you want to learn, and what for?"
           disabled={!!busy}
           className="h-12 text-base"
         />
 
         <div className="mt-3 flex flex-wrap gap-2">
           {EXAMPLES.map((e) => (
-            <Badge
-              key={e.label}
-              variant="outline"
-              title={e.goal}
-              onClick={() => !busy && setGoal(e.goal)}
-              className="text-muted-foreground hover:border-ring hover:text-foreground cursor-pointer gap-1 py-1 font-normal transition"
-            >
-              {e.label}
+            <Badge asChild key={e.label} variant="outline">
+              <button
+                type="button"
+                title={e.goal}
+                disabled={!!busy}
+                onClick={() => setGoal(e.goal)}
+                className="text-muted-foreground hover:border-ring hover:text-foreground cursor-pointer gap-1 py-1 font-normal transition"
+              >
+                {e.label}
+              </button>
             </Badge>
           ))}
         </div>
@@ -106,6 +111,6 @@ export function Onboarding({
       >
         load demo state
       </Button>
-    </div>
+    </main>
   )
 }

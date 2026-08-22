@@ -32,6 +32,7 @@ export function TopBar({
       <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-3">
         <button
           onClick={onHome}
+          aria-label="Home"
           className="text-foreground/80 hover:text-foreground transition"
         >
           <Wordmark />
@@ -53,9 +54,7 @@ export function TopBar({
           <DropdownMenuContent align="end" className="w-60">
             <DropdownMenuLabel className="font-normal">
               <p className="truncate text-sm">{label}</p>
-              {user.email && (
-                <p className="text-muted-foreground truncate text-xs">{user.email}</p>
-              )}
+              {user.email && <p className="text-muted-foreground truncate text-xs">{user.email}</p>}
               <p className="text-muted-foreground/70 mt-1.5 text-[11px]">
                 {backend === 'firebase'
                   ? 'Progress syncs to your account'

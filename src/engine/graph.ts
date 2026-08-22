@@ -12,7 +12,8 @@ export const MAX_LEVEL = 3
  */
 export function validateGraph(nodes: WorldNode[] | undefined): string | null {
   if (!Array.isArray(nodes)) return 'nodes was not an array'
-  if (nodes.length !== NODE_COUNT) return `expected exactly ${NODE_COUNT} nodes, got ${nodes.length}`
+  if (nodes.length !== NODE_COUNT)
+    return `expected exactly ${NODE_COUNT} nodes, got ${nodes.length}`
 
   const ids = new Set<string>()
   for (const n of nodes) {
@@ -36,7 +37,8 @@ export function validateGraph(nodes: WorldNode[] | undefined): string | null {
   for (const n of nodes) {
     const prereqs = n.prereqs ?? []
     if (prereqs.length > 3) return `node "${n.id}" has ${prereqs.length} prereqs, max 3`
-    if (n.level > 0 && prereqs.length === 0) return `node "${n.id}" is above level 0 but has no prereqs`
+    if (n.level > 0 && prereqs.length === 0)
+      return `node "${n.id}" is above level 0 but has no prereqs`
     for (const p of prereqs) {
       const parent = byId.get(p)
       if (!parent) return `node "${n.id}" lists unknown prereq "${p}"`
@@ -56,7 +58,8 @@ export function validateGraph(nodes: WorldNode[] | undefined): string | null {
  * and instant; a retry costs several seconds and might fail the same way. Only
  * structural damage — wrong node count, a missing level — is worth re-rolling for.
  *
- * Mutates nothing; returns a repaired copy.
+ * Never mutates the input — every node is copied up front, and later repairs
+ * (root promotion, edge rewiring) touch only those copies.
  */
 export function repairGraph(input: WorldNode[]): WorldNode[] {
   // drop duplicate ids
@@ -107,8 +110,18 @@ export function repairGraph(input: WorldNode[]): WorldNode[] {
   return nodes
 }
 
+// Lookups happen inside nested loops (visibility, ancestors, lock reasons), so an
+// index per graph beats a linear scan. WeakMap-keyed on the nodes array: a new or
+// repaired graph gets a fresh index, an abandoned one gets collected.
+const nodeIndex = new WeakMap<WorldNode[], Map<string, WorldNode>>()
+
 export function nodeById(graph: Graph, id: string): WorldNode | undefined {
-  return graph.nodes.find((n) => n.id === id)
+  let index = nodeIndex.get(graph.nodes)
+  if (!index) {
+    index = new Map(graph.nodes.map((n) => [n.id, n]))
+    nodeIndex.set(graph.nodes, index)
+  }
+  return index.get(id)
 }
 
 /** Every distinct skill id in the graph. */

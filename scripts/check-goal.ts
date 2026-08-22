@@ -6,7 +6,10 @@ const goal = process.argv[2]
 const g = await generateWorld(goal)
 console.log(`\n══ ${goal}\n   subject: ${g.subject}`)
 
-const diag = await generateDiagnostic({ subject: g.subject, goal: g.goal }, allSkills(g).slice(0, 6))
+const diag = await generateDiagnostic(
+  { subject: g.subject, goal: g.goal },
+  allSkills(g).slice(0, 6),
+)
 console.log('\n  DIAGNOSTIC (first thing a tester sees):')
 for (const it of diag.slice(0, 3)) {
   console.log(`   • ${it.question}`)

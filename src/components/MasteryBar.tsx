@@ -1,5 +1,6 @@
 import { AlertTriangle } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { formatSkill } from '@/lib/format'
 
 const pct = (n: number) => `${Math.round(n * 100)}%`
 
@@ -25,7 +26,7 @@ export function MasteryBar({
     <div className={cn('space-y-1.5', className)}>
       <div className="flex items-baseline justify-between text-sm">
         <span className="flex items-center gap-1.5 text-foreground/80">
-          {label.replace(/_/g, ' ')}
+          {formatSkill(label)}
           {warn && (
             <AlertTriangle
               className="size-3.5 text-amber-400"
@@ -36,7 +37,14 @@ export function MasteryBar({
         <span className="text-muted-foreground tabular-nums">{pct(value)}</span>
       </div>
 
-      <div className="bg-secondary relative h-1.5 overflow-hidden rounded-full">
+      <div
+        role="progressbar"
+        aria-label={`${formatSkill(label)} mastery`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(value * 100)}
+        className="bg-secondary relative h-1.5 overflow-hidden rounded-full"
+      >
         {compare !== undefined && (
           <div
             className="bg-muted-foreground/50 absolute inset-y-0 left-0 rounded-full"

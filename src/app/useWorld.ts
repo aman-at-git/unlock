@@ -4,6 +4,7 @@ import { applyEvidence, computeUnlocked, emptyState, newlyUnlocked } from '../en
 import { generateWorld } from '../ai/gemini'
 import { FIXTURE_GRAPH } from '../engine/fixture'
 import { getStore, type Store } from '../lib/store'
+import { MAX_GOAL_LENGTH } from '../lib/limits'
 
 /**
  * Owns everything the app knows about the learner. All mutation goes through
@@ -58,7 +59,10 @@ export function useWorld(uid: string | null) {
 
   /** Onboarding: turn a goal into a world. Falls back to the fixture if Gemini fails. */
   const createWorld = useCallback(
-    async (goal: string) => {
+    async (rawGoal: string) => {
+      // The UI caps this too; enforcing it here as well keeps prompt size bounded
+      // no matter who calls.
+      const goal = rawGoal.trim().slice(0, MAX_GOAL_LENGTH)
       setBusy('Building your world…')
       let g: Graph
       try {
@@ -123,7 +127,6 @@ export function useWorld(uid: string | null) {
     state,
     booting,
     busy,
-    setBusy,
     reveal,
     clearReveal: () => setReveal([]),
     createWorld,

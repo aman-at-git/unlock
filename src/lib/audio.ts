@@ -8,7 +8,7 @@
  * trip quick.
  */
 
-export type Recording = { mimeType: string; data: string; seconds: number }
+export type Recording = { mimeType: string; data: string }
 
 export type Recorder = { stop: () => Promise<Recording>; cancel: () => void }
 
@@ -55,7 +55,6 @@ async function toWav(blob: Blob): Promise<Recording> {
     return {
       mimeType: 'audio/wav',
       data: base64(encodeWav(pcm, TARGET_RATE)),
-      seconds: pcm.length / TARGET_RATE,
     }
   } finally {
     void ctx.close()
