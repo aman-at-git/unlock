@@ -1,5 +1,6 @@
-import type { Graph, LearnerState } from '../types'
-import { firebaseConfigured, getFirebase } from './firebase'
+import type { Graph, LearnerState } from '@/types'
+import { firebaseConfigured, getFirebase } from '@/lib/firebase'
+import { log } from '@/lib/log'
 
 /**
  * Persistence seam, scoped to one user.
@@ -81,7 +82,7 @@ export async function getStore(uid: string): Promise<Store> {
   try {
     return await firestoreStore(uid)
   } catch (e) {
-    console.warn('[unlock] Firestore unavailable, using localStorage', e)
+    log.warn('Firestore unavailable, using localStorage', e)
     return localStore(uid)
   }
 }

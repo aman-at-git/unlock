@@ -1,11 +1,11 @@
-import type { Evidence, Graph, LearnerState, Visibility, WorldNode } from '../types'
-import { ancestors, nodeById } from './graph'
+import type { Evidence, Graph, LearnerState, Visibility, WorldNode } from '@/types'
+import { ancestors, nodeById } from '@/engine/graph'
 
 /** Mastery a prereq must reach before it stops gating its children. */
 export const UNLOCK_THRESHOLD = 0.7
 
 /** Gap between claimed confidence and actual mastery that counts as overconfident. */
-export const OVERCONFIDENCE_GAP = 0.3
+const OVERCONFIDENCE_GAP = 0.3
 
 /** EMA learning rate for a skill's first few attempts vs. the steady state. */
 const EMA_ALPHA_EARLY = 0.45
@@ -211,7 +211,7 @@ export function findRootCause(
   return worst
 }
 
-export const FAILURES_BEFORE_PROBE = 2
+const FAILURES_BEFORE_PROBE = 2
 
 export function shouldProbe(nodeId: string, state: LearnerState): boolean {
   return (state.failures[nodeId] ?? 0) >= FAILURES_BEFORE_PROBE

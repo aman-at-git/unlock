@@ -1,4 +1,4 @@
-import type { Evidence, MissionItem } from '../types'
+import type { Evidence, MissionItem } from '@/types'
 
 /**
  * Multiple choice is graded here, not by the model.

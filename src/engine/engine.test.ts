@@ -5,8 +5,8 @@
  * MCQ grader.
  */
 import { describe, expect, it } from 'vitest'
-import { FIXTURE_GRAPH as G } from './fixture'
-import { validateGraph, repairGraph, ancestors, allSkills, nodeById } from './graph'
+import { FIXTURE_GRAPH as G } from '@/engine/fixture'
+import { validateGraph, repairGraph, ancestors, allSkills, nodeById } from '@/engine/graph'
 import {
   applyEvidence,
   computeUnlocked,
@@ -18,24 +18,12 @@ import {
   shouldProbe,
   visibilityMap,
   UNLOCK_THRESHOLD,
-} from './engine'
-import { gradeMcq, isMcqCorrect, MCQ_CORRECT_SCORE, MCQ_WRONG_SCORE } from './grade'
-import { deTell, leaksOrder } from '../ai/tidy'
-import { demoState } from '../app/demo'
-import type { Evidence, LearnerState, MissionItem } from '../types'
-
-const answer = (skills: string[], score: number, correct = score >= 0.6, conf = 0.5): Evidence => ({
-  correct,
-  skillScores: skills.map((skill) => ({ skill, score })),
-  misconception: null,
-  feedback: '',
-  learnerConfidenceSignal: conf,
-})
-
-const drill = (s: LearnerState, skills: string[], score: number, times: number) => {
-  for (let i = 0; i < times; i++) s = applyEvidence(s, answer(skills, score))
-  return s
-}
+} from '@/engine/engine'
+import { gradeMcq, isMcqCorrect, MCQ_CORRECT_SCORE, MCQ_WRONG_SCORE } from '@/engine/grade'
+import { answer, drill, JAPANESE_BUILD_ITEM, LEAKY_BUILD_ITEM, MCQ_ITEM } from '@/engine/testkit'
+import { deTell, leaksOrder } from '@/ai/tidy'
+import { demoState } from '@/app/demo'
+import { STRATEGIES } from '@/types'
 
 describe('graph validation and repair', () => {
   it('accepts the fixture', () => {
@@ -150,13 +138,7 @@ describe('confidence and probing', () => {
 })
 
 describe('gradeMcq — local, deterministic multiple choice', () => {
-  const item: MissionItem = {
-    kind: 'mcq',
-    question: 'Which particle marks the object?',
-    answer: 'を',
-    choices: ['は', 'を', 'に'],
-    skills: ['particles'],
-  }
+  const item = MCQ_ITEM
 
   it('grades the right pick correct with the floor score', () => {
     const ev = gradeMcq(item, 'を', item.skills)
@@ -182,27 +164,14 @@ describe('gradeMcq — local, deterministic multiple choice', () => {
 
 describe('build tiles must not leak their own order', () => {
   it('de-tells the leaky item and keeps answer/tiles consistent', () => {
-    const leaky: MissionItem = {
-      kind: 'build',
-      question: 'Arrange these steps.',
-      answer: 'Transfer ten dollars every Friday to savings.',
-      tiles: ['every Friday', 'Transfer ten dollars', 'to savings.'],
-      skills: ['habits'],
-    }
-    expect(leaksOrder(leaky)).toBe(true)
-    const clean = deTell(leaky)
+    expect(leaksOrder(LEAKY_BUILD_ITEM)).toBe(true)
+    const clean = deTell(LEAKY_BUILD_ITEM)
     expect(leaksOrder(clean)).toBe(false)
     expect(clean.tiles!.every((t) => clean.answer.includes(t))).toBe(true)
   })
 
   it('passes non-cased scripts through unchanged', () => {
-    const ja = deTell({
-      kind: 'build',
-      question: 'Build the sentence.',
-      answer: '私は りんごを 食べます',
-      tiles: ['食べます', '私は', 'りんごを'],
-      skills: ['particles'],
-    })
+    const ja = deTell(JAPANESE_BUILD_ITEM)
     expect(ja.answer).toBe('私は りんごを 食べます')
     expect(ja.tiles).toHaveLength(3)
   })
@@ -219,6 +188,13 @@ describe('seeded demo state', () => {
     expect(overconfidentSkills(state)).toContain('particles')
     expect(shouldProbe('polite_requests', state)).toBe(true)
     expect(findRootCause('polite_requests', graph, state)?.skill).toBe('particles')
+  })
+
+  it('only seeds real strategy names', () => {
+    const { state } = demoState()
+    for (const key of Object.keys(state.strategyScores)) {
+      expect(STRATEGIES).toContain(key)
+    }
   })
 
   it('fixing the root cause visibly opens the map', () => {

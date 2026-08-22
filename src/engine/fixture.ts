@@ -1,4 +1,4 @@
-import type { Graph } from '../types'
+import type { Graph } from '@/types'
 
 /**
  * A hand-written Japanese world.

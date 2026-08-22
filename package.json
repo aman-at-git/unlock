@@ -15,7 +15,10 @@
     "engine": "tsx src/engine/selftest.ts",
     "ai": "node --env-file-if-exists=.env.local --import tsx src/ai/probe.ts",
     "ai:audio": "node --env-file-if-exists=.env.local --import tsx src/ai/audio-probe.ts",
-    "e2e": "node --env-file-if-exists=.env.local --import tsx src/ai/e2e.ts"
+    "e2e": "node --env-file-if-exists=.env.local --import tsx src/ai/e2e.ts",
+    "check:goal": "node --env-file-if-exists=.env.local --import tsx scripts/check-goal.ts",
+    "check:build": "node --env-file-if-exists=.env.local --import tsx scripts/check-build.ts",
+    "gen:worlds": "node --env-file-if-exists=.env.local --import tsx scripts/gen-worlds.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",

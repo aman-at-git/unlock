@@ -18,6 +18,9 @@ export function DontUnderstand({ concept }: { concept: string }) {
       const e = await explain(concept, strategy, tried)
       setText(e.text)
       setTried([...tried, e.strategy || strategy])
+    } catch {
+      // The learner asked for help and must not be left hanging on a failed call.
+      setText('That didn’t come through — tap again and I’ll take another run at it.')
     } finally {
       setLoading(false)
     }

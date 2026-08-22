@@ -1,6 +1,6 @@
 import { LogOut, User } from 'lucide-react'
 import type { AppUser } from '@/lib/auth'
-import { Wordmark } from './Logo'
+import { Wordmark } from '@/components/Logo'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Evidence, Graph, LearnerState } from '../types'
-import { applyEvidence, computeUnlocked, emptyState, newlyUnlocked } from '../engine/engine'
-import { generateWorld } from '../ai/gemini'
-import { FIXTURE_GRAPH } from '../engine/fixture'
-import { getStore, type Store } from '../lib/store'
-import { MAX_GOAL_LENGTH } from '../lib/limits'
+import type { Evidence, Graph, LearnerState } from '@/types'
+import { applyEvidence, computeUnlocked, emptyState, newlyUnlocked } from '@/engine/engine'
+import { generateWorld } from '@/ai/gemini'
+import { FIXTURE_GRAPH } from '@/engine/fixture'
+import { getStore, type Store } from '@/lib/store'
+import { MAX_GOAL_LENGTH } from '@/lib/limits'
+import { log } from '@/lib/log'
 
 /**
  * Owns everything the app knows about the learner. All mutation goes through
@@ -33,14 +34,23 @@ export function useWorld(uid: string | null) {
     }
 
     void (async () => {
-      const s = await getStore(uid)
-      if (!alive) return
-      setStore(s)
-      const [g, st] = await Promise.all([s.loadGraph(), s.loadState()])
-      if (!alive) return
-      if (g) setGraph(g)
-      if (st) setState({ ...emptyState(), ...st })
-      setBooting(false)
+      try {
+        const userStore = await getStore(uid)
+        if (!alive) return
+        setStore(userStore)
+        const [loadedGraph, loadedState] = await Promise.all([
+          userStore.loadGraph(),
+          userStore.loadState(),
+        ])
+        if (!alive) return
+        if (loadedGraph) setGraph(loadedGraph)
+        if (loadedState) setState({ ...emptyState(), ...loadedState })
+      } catch (e) {
+        // A failed load means a fresh world, not a hung splash screen.
+        log.error('failed to load saved world — starting fresh', e)
+      } finally {
+        if (alive) setBooting(false)
+      }
     })()
 
     return () => {
@@ -68,7 +78,7 @@ export function useWorld(uid: string | null) {
       try {
         g = await generateWorld(goal)
       } catch (e) {
-        console.error('[unlock] world generation failed, using fixture', e)
+        log.error('world generation failed, using fixture', e)
         g = { ...FIXTURE_GRAPH, goal }
       }
       const fresh = { ...emptyState(), unlocked: computeUnlocked(g, emptyState()) }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { firebaseConfigured, getFirebase } from './firebase'
+import { firebaseConfigured, getFirebase } from '@/lib/firebase'
 
 export type AppUser = {
   uid: string
@@ -35,6 +35,7 @@ export function useAuth() {
 
   useEffect(() => {
     let alive = true
+    let unsubscribe: (() => void) | undefined
 
     // A guest session survives reload without any backend.
     if (localStorage.getItem(GUEST_KEY)) {
@@ -52,7 +53,7 @@ export function useAuth() {
       try {
         const { auth } = await getFirebase()
         const { onAuthStateChanged } = await import('firebase/auth')
-        onAuthStateChanged(auth, (u) => {
+        unsubscribe = onAuthStateChanged(auth, (u) => {
           if (!alive) return
           setUser(
             u
@@ -68,12 +69,15 @@ export function useAuth() {
           setLoading(false)
         })
       } catch {
+        // Firebase failed to initialise (bad config, offline) — the landing page's
+        // guest path still works, so just stop showing the splash.
         if (alive) setLoading(false)
       }
     })()
 
     return () => {
       alive = false
+      unsubscribe?.()
     }
   }, [])
 

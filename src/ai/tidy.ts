@@ -1,4 +1,4 @@
-import type { Mission } from '../types'
+import type { Mission } from '@/types'
 
 type Item = Mission['items'][number]
 
@@ -51,6 +51,19 @@ export function deTell(item: Item): Item {
 
 export function tidy(items: Mission['items']): Mission['items'] {
   return items.map((it) => deTell({ ...it, question: it.question.replace(LABEL, '').trim() }))
+}
+
+/**
+ * Partitions a build item's tiles into the ones that compose the answer and the
+ * decoys that must be left unused. Decoys are what make assembly hard, so the
+ * validators, the tests and the UI all reason in these terms.
+ */
+export function splitTiles(item: Item): { used: string[]; decoys: string[] } {
+  const answer = item.answer.toLowerCase()
+  const tiles = item.tiles ?? []
+  const used = tiles.filter((t) => t && answer.includes(t.toLowerCase()))
+  const decoys = tiles.filter((t) => !t || !answer.includes(t.toLowerCase()))
+  return { used, decoys }
 }
 
 /** True when the tiles betray their own order. Used by the tests. */

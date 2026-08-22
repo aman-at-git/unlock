@@ -1,6 +1,6 @@
-import type { Graph, LearnerState } from '../types'
-import { FIXTURE_GRAPH } from '../engine/fixture'
-import { emptyState } from '../engine/engine'
+import type { Graph, LearnerState } from '@/types'
+import { FIXTURE_GRAPH } from '@/engine/fixture'
+import { emptyState } from '@/engine/engine'
 
 /**
  * A learner mid-journey, for the stage run.
@@ -42,8 +42,10 @@ export function demoState(): { graph: Graph; state: LearnerState } {
       speaking: 0.35,
       reading_signs: 0.6,
     },
+    // Keys must be members of STRATEGIES — bestStrategy feeds the winner straight
+    // into mission generation.
     strategyScores: {
-      'interactive exercise': 18,
+      'worked example': 18,
       'real-world analogy': 4,
       'simple explanation': -3,
     },

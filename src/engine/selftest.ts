@@ -3,10 +3,12 @@
  *   npm run engine
  *
  * Exists because the engine is the part that must not break during the demo, and
- * clicking through a browser to check mastery math is too slow to do often.
+ * clicking through a browser to check mastery math is too slow to do often. The
+ * same behaviours are asserted under Vitest (`npm test`) for CI and IDEs; shared
+ * helpers and fixtures live in ./testkit so the two layers can't drift apart.
  */
-import { FIXTURE_GRAPH as G } from './fixture'
-import { validateGraph, repairGraph, ancestors, allSkills } from './graph'
+import { FIXTURE_GRAPH as G } from '@/engine/fixture'
+import { validateGraph, repairGraph, ancestors, allSkills } from '@/engine/graph'
 import {
   applyEvidence,
   computeUnlocked,
@@ -19,32 +21,24 @@ import {
   overconfidentSkills,
   shouldProbe,
   visibilityMap,
-} from './engine'
-import { gradeMcq, isMcqCorrect, MCQ_CORRECT_SCORE, MCQ_WRONG_SCORE } from './grade'
-import { deTell, leaksOrder } from '../ai/tidy'
-import { demoState } from '../app/demo'
-import type { Evidence, LearnerState, MissionItem } from '../types'
+} from '@/engine/engine'
+import { gradeMcq, isMcqCorrect, MCQ_CORRECT_SCORE, MCQ_WRONG_SCORE } from '@/engine/grade'
+import {
+  answer,
+  drill,
+  JAPANESE_BUILD_ITEM,
+  LEAKY_BUILD_ITEM,
+  MCQ_ITEM,
+  PRONOUN_BUILD_ITEM,
+} from '@/engine/testkit'
+import { deTell, leaksOrder } from '@/ai/tidy'
+import { demoState } from '@/app/demo'
+import { STRATEGIES } from '@/types'
+import { createHarness } from '@/lib/harness'
 
-let failed = 0
-const check = (label: string, cond: boolean, detail = '') => {
-  console.log(`${cond ? '  ok  ' : ' FAIL '} ${label}${detail ? ` — ${detail}` : ''}`)
-  if (!cond) failed++
-}
+const { check, section, finish } = createHarness()
 
-const answer = (skills: string[], score: number, correct = score >= 0.6, conf = 0.5): Evidence => ({
-  correct,
-  skillScores: skills.map((skill) => ({ skill, score })),
-  misconception: null,
-  feedback: '',
-  learnerConfidenceSignal: conf,
-})
-
-const drill = (s: LearnerState, skills: string[], score: number, times: number) => {
-  for (let i = 0; i < times; i++) s = applyEvidence(s, answer(skills, score))
-  return s
-}
-
-console.log('\n── graph')
+section('── graph')
 check('fixture validates', validateGraph(G.nodes) === null, validateGraph(G.nodes) ?? '')
 check('14 nodes', G.nodes.length === 14)
 check('~8 distinct skills', allSkills(G).length === 8, `${allSkills(G).length}`)
@@ -54,7 +48,7 @@ check(
   `${ancestors(G, 'restaurant').length} ancestors`,
 )
 
-console.log('\n── malformed graphs are rejected')
+section('── malformed graphs are rejected')
 check(
   'cycle-ish edge caught',
   validateGraph(
@@ -73,7 +67,7 @@ check(
     null,
 )
 
-console.log('\n── graph repair (the faults the model actually makes)')
+section('── graph repair (the faults the model actually makes)')
 const withGhostEdge = G.nodes.map((n) =>
   n.id === 'restaurant' ? { ...n, prereqs: ['reading_fluency'] } : n,
 )
@@ -95,7 +89,7 @@ const tooMany = repairGraph(
       : n,
   ),
 )
-check('prereqs capped at 3', tooMany.find((n) => n.id === 'restaurant')!.prereqs.length === 3)
+check('prereqs capped at 3', tooMany.find((n) => n.id === 'restaurant')?.prereqs.length === 3)
 const sideways = repairGraph(
   G.nodes.map((n) => (n.id === 'shopping' ? { ...n, prereqs: ['listening_basics'] } : n)),
 )
@@ -103,7 +97,7 @@ check('same-level edge removed', validateGraph(sideways) === null, validateGraph
 check('a healthy graph is left valid', validateGraph(repairGraph(G.nodes)) === null)
 check('repair never loses nodes', repairGraph(G.nodes).length === 14)
 
-console.log('\n── mastery converges upward')
+section('── mastery converges upward')
 let s = emptyState()
 check('starts at zero', masteryOf(s, 'vocabulary') === 0)
 s = applyEvidence(s, answer(['vocabulary'], 1))
@@ -123,37 +117,38 @@ check(
 )
 check('mastery stays in 0..1', masteryOf(s, 'vocabulary') >= 0 && masteryOf(s, 'vocabulary') <= 1)
 
-console.log('\n── unlocking is deterministic')
+section('── unlocking is deterministic')
 let u = emptyState()
-const root = G.nodes.find((n) => n.id === 'survival_words')!
-const greet = G.nodes.find((n) => n.id === 'greetings')!
-check('start area open immediately', isUnlocked(root, G, u))
-check('greetings starts locked', !isUnlocked(greet, G, u))
-check('lock reason names the blocker', lockReasons(greet, G, u)[0]?.title === 'Word Market')
-u = drill(u, ['vocabulary'], 1, 5)
-check(
-  'greetings opens once vocabulary passes 70%',
-  isUnlocked(greet, G, u),
-  `vocab ${masteryOf(u, 'vocabulary').toFixed(2)}`,
-)
-check(
-  'deep node still shut',
-  !isUnlocked(
-    G.nodes.find((n) => n.id === 'restaurant')!,
-    G,
-    u,
-  ),
-)
-check('unlocked set grew', computeUnlocked(G, u).length > 1, `${computeUnlocked(G, u).length} open`)
+const root = G.nodes.find((n) => n.id === 'survival_words')
+const greet = G.nodes.find((n) => n.id === 'greetings')
+const restaurant = G.nodes.find((n) => n.id === 'restaurant')
+check('fixture nodes present', !!root && !!greet && !!restaurant)
+if (root && greet && restaurant) {
+  check('start area open immediately', isUnlocked(root, G, u))
+  check('greetings starts locked', !isUnlocked(greet, G, u))
+  check('lock reason names the blocker', lockReasons(greet, G, u)[0]?.title === 'Word Market')
+  u = drill(u, ['vocabulary'], 1, 5)
+  check(
+    'greetings opens once vocabulary passes 70%',
+    isUnlocked(greet, G, u),
+    `vocab ${masteryOf(u, 'vocabulary').toFixed(2)}`,
+  )
+  check('deep node still shut', !isUnlocked(restaurant, G, u))
+  check(
+    'unlocked set grew',
+    computeUnlocked(G, u).length > 1,
+    `${computeUnlocked(G, u).length} open`,
+  )
 
-console.log('\n── threshold is exactly 0.7')
-const t = emptyState()
-t.skills['vocabulary'] = { p: 0.699, n: 5 }
-check('0.699 does not unlock', !isUnlocked(greet, G, t))
-t.skills['vocabulary'] = { p: 0.7, n: 5 }
-check('0.700 unlocks', isUnlocked(greet, G, t))
+  section('── threshold is exactly 0.7')
+  const t = emptyState()
+  t.skills['vocabulary'] = { p: 0.699, n: 5 }
+  check('0.699 does not unlock', !isUnlocked(greet, G, t))
+  t.skills['vocabulary'] = { p: 0.7, n: 5 }
+  check('0.700 unlocks', isUnlocked(greet, G, t))
+}
 
-console.log('\n── fog of war')
+section('── fog of war')
 const vis = visibilityMap(G, emptyState())
 check('root is playable', vis['survival_words'] === 'UNLOCKED')
 check('frontier is LOCKED, not hidden', vis['greetings'] === 'LOCKED')
@@ -165,7 +160,7 @@ check(
 check('far side of the map is HIDDEN', vis['restaurant'] === 'HIDDEN', vis['restaurant'])
 check('every node classified', Object.keys(vis).length === 14)
 
-console.log('\n── root cause')
+section('── root cause')
 let r = emptyState()
 r = drill(r, ['vocabulary'], 1, 5)
 r = drill(r, ['politeness'], 1, 5)
@@ -183,7 +178,7 @@ let strong = emptyState()
 for (const skill of allSkills(G)) strong = drill(strong, [skill], 1, 5)
 check('no false diagnosis when upstream is solid', findRootCause('restaurant', G, strong) === null)
 
-console.log('\n── confidence is tracked apart from knowledge')
+section('── confidence is tracked apart from knowledge')
 let c = emptyState()
 c = drill(c, ['particles'], 0.1, 4)
 for (let i = 0; i < 4; i++) c = applyEvidence(c, answer(['particles'], 0.1, false, 0.95))
@@ -200,7 +195,7 @@ check('two misses arms the probe', f.failures['particles'] === 2)
 f = applyEvidence(f, answer(['particles'], 0.9, true), { nodeId: 'particles' })
 check('a success resets the counter', f.failures['particles'] === 0)
 
-console.log('\n── the demo beat: particles 41% -> 70%+')
+section('── the demo beat: particles 41% -> 70%+')
 let d = emptyState()
 d.skills['particles'] = { p: 0.41, n: 4 }
 const before = masteryOf(d, 'particles')
@@ -211,51 +206,32 @@ check(
   after - before > 0.25,
   `${Math.round(before * 100)}% -> ${Math.round(after * 100)}%`,
 )
-check(
-  'node mastery reflects it',
-  nodeMastery(
-    G.nodes.find((n) => n.id === 'particles')!,
-    d,
-  ) > 0.7,
-)
+const particlesNode = G.nodes.find((n) => n.id === 'particles')
+check('node mastery reflects it', !!particlesNode && nodeMastery(particlesNode, d) > 0.7)
 
-console.log('\n── multiple choice is graded locally, never by the model')
-const mcqItem: MissionItem = {
-  kind: 'mcq',
-  question: 'Which particle marks the object?',
-  answer: 'を',
-  choices: ['は', 'を', 'に'],
-  skills: ['particles'],
-}
-const rightPick = gradeMcq(mcqItem, ' を ', mcqItem.skills)
+section('── multiple choice is graded locally, never by the model')
+const rightPick = gradeMcq(MCQ_ITEM, ' を ', MCQ_ITEM.skills)
 check('right pick is correct (whitespace tolerated)', rightPick.correct)
 check(
   'right pick scores the floor',
-  rightPick.skillScores.every((s) => s.score === MCQ_CORRECT_SCORE),
+  rightPick.skillScores.every((sc) => sc.score === MCQ_CORRECT_SCORE),
 )
-const wrongPick = gradeMcq(mcqItem, 'は', mcqItem.skills)
+const wrongPick = gradeMcq(MCQ_ITEM, 'は', MCQ_ITEM.skills)
 check('wrong pick is incorrect', !wrongPick.correct)
 check(
   'wrong pick keeps partial credit',
-  wrongPick.skillScores.every((s) => s.score === MCQ_WRONG_SCORE),
+  wrongPick.skillScores.every((sc) => sc.score === MCQ_WRONG_SCORE),
 )
 check('feedback names the right answer', wrongPick.feedback.includes('を'))
 check('no confidence invented from a tap', wrongPick.learnerConfidenceSignal === 0.5)
 check(
   'isMcqCorrect matches the verdict',
-  isMcqCorrect(mcqItem, 'を') && !isMcqCorrect(mcqItem, 'に'),
+  isMcqCorrect(MCQ_ITEM, 'を') && !isMcqCorrect(MCQ_ITEM, 'に'),
 )
 
-console.log('\n── build tiles must not give away their own order')
-const leaky = {
-  kind: 'build' as const,
-  question: 'Arrange these steps to define a consistent savings habit.',
-  answer: 'Transfer ten dollars every Friday to savings.',
-  tiles: ['every Friday', 'Transfer ten dollars', 'to savings.'],
-  skills: ['habits'],
-}
-check('the raw item leaks', leaksOrder(leaky))
-const clean = deTell(leaky)
+section('── build tiles must not give away their own order')
+check('the raw item leaks', leaksOrder(LEAKY_BUILD_ITEM))
+const clean = deTell(LEAKY_BUILD_ITEM)
 check('capital on the opening tile removed', !leaksOrder(clean), clean.tiles?.join(' | '))
 check('terminal punctuation stripped', !clean.tiles?.some((t) => /[.!?]$/.test(t)))
 check(
@@ -264,46 +240,34 @@ check(
 )
 check(
   'tiles still compose the answer',
-  clean.tiles!.every((t) => clean.answer.includes(t)),
+  (clean.tiles ?? []).every((t) => clean.answer.includes(t)),
 )
-check('a legitimate mid-sentence capital survives', clean.tiles!.includes('every Friday'))
+check('a legitimate mid-sentence capital survives', (clean.tiles ?? []).includes('every Friday'))
 
 // "I" is always capitalised in English, so it can't be lowered — every tile gets
 // capitalised instead, which hides the opener just as well.
-const pronoun = deTell({
-  kind: 'build' as const,
-  question: 'Assemble the expense.',
-  answer: 'I pay eight hundred dollars for rent',
-  tiles: ['for rent', 'I pay', 'eight hundred dollars'],
-  skills: ['budgeting'],
-})
+const pronoun = deTell(PRONOUN_BUILD_ITEM)
 check(
   'the pronoun I stays capitalised',
-  pronoun.tiles!.includes('I pay'),
+  (pronoun.tiles ?? []).includes('I pay'),
   pronoun.tiles?.join(' | '),
 )
 check(
   'so every tile is capitalised, hiding the opener',
-  pronoun.tiles!.every((t) => t[0] === t[0].toUpperCase()),
+  (pronoun.tiles ?? []).every((t) => t[0] === t[0].toUpperCase()),
 )
 check('and the answer is untouched', pronoun.answer === 'I pay eight hundred dollars for rent')
 
 // Japanese has no case, so there is nothing to lower — it must pass through intact.
-const ja = deTell({
-  kind: 'build' as const,
-  question: 'Build the sentence.',
-  answer: '私は りんごを 食べます',
-  tiles: ['食べます', '私は', 'りんごを'],
-  skills: ['particles'],
-})
+const ja = deTell(JAPANESE_BUILD_ITEM)
 check(
   'non-cased scripts pass through unchanged',
-  ja.answer === '私は りんごを 食べます' && ja.tiles!.length === 3,
+  ja.answer === '私は りんごを 食べます' && ja.tiles?.length === 3,
 )
 
 // Anything that isn't a build item must be returned untouched.
 const mcq = deTell({
-  kind: 'mcq' as const,
+  kind: 'mcq',
   question: 'Q',
   answer: 'A.',
   choices: ['A.', 'B.'],
@@ -311,7 +275,7 @@ const mcq = deTell({
 })
 check('mcq items are left alone', mcq.answer === 'A.' && mcq.choices?.[0] === 'A.')
 
-console.log('\n── seeded demo state (the stage run)')
+section('── seeded demo state (the stage run)')
 const { graph: dg, state: ds } = demoState()
 const dvis = visibilityMap(dg, ds)
 const count = (v: string) => Object.values(dvis).filter((x) => x === v).length
@@ -330,6 +294,11 @@ check(
 check('root-cause probe is armed', shouldProbe('polite_requests', ds))
 const dcause = findRootCause('polite_requests', dg, ds)
 check('and it points at particles', dcause?.skill === 'particles', dcause?.skill)
+check(
+  'demo strategies are real strategies',
+  Object.keys(ds.strategyScores).every((k) => (STRATEGIES as readonly string[]).includes(k)),
+  Object.keys(ds.strategyScores).join(', '),
+)
 
 // The payoff: fixing particles must visibly open the map, not nudge one card.
 const openBefore = computeUnlocked(dg, ds).length
@@ -343,5 +312,4 @@ check(
   `${openBefore} -> ${openAfter} areas`,
 )
 
-console.log(failed === 0 ? '\n✅ engine ok\n' : `\n❌ ${failed} failing\n`)
-process.exit(failed ? 1 : 0)
+finish('\n✅ engine ok\n', (n) => `\n❌ ${n} failing\n`)

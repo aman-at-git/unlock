@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import type { CSSProperties } from 'react'
 import { Lock } from 'lucide-react'
 import type { Graph, LearnerState, Visibility, WorldNode } from '@/types'
 import { lockReasons, nodeMastery, visibilityMap } from '@/engine/engine'
@@ -118,7 +119,7 @@ function NodeCard({
   vis: Visibility
   graph: Graph
   state: LearnerState
-  style: React.CSSProperties
+  style: CSSProperties
   onOpen: () => void
 }) {
   // One step past the frontier: you can tell something is there, not what.

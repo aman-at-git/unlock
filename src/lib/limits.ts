@@ -5,3 +5,6 @@
  */
 export const MAX_GOAL_LENGTH = 200
 export const MAX_ANSWER_LENGTH = 500
+
+/** Hard cap applied at the AI seam itself, in case a caller bypasses the UI cap. */
+export const MAX_PROMPTED_ANSWER_LENGTH = 2000

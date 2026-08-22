@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import type { MissionItem } from '@/types'
+import { splitTiles } from '@/ai/tidy'
 import { VoiceAnswer } from '@/components/VoiceAnswer'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -111,8 +112,7 @@ export function Answering({
 
     // Decoy tiles are what make this hard. Saying so is fair warning — a learner who
     // assumes every piece must be used is confused, not challenged.
-    const answer = item.answer.toLowerCase()
-    const hasDecoys = item.tiles.some((t) => t && !answer.includes(t.toLowerCase()))
+    const hasDecoys = splitTiles(item).decoys.length > 0
 
     return (
       <div className="mt-6">

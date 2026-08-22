@@ -1,21 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
-import { Loader2, TriangleAlert } from 'lucide-react'
+import type { ReactNode } from 'react'
 import type { Evidence, MissionItem } from '@/types'
 import { evaluateAnswer, generateDiagnostic } from '@/ai/gemini'
+import { DIAGNOSTIC_ITEM_COUNT } from '@/ai/prompts'
 import { allSkills } from '@/engine/graph'
 import { masteryOf } from '@/engine/engine'
 import { gradeMcq } from '@/engine/grade'
+import { toUserMessage } from '@/lib/format'
 import { Answering } from '@/components/Answering'
 import { Feedback } from '@/components/Feedback'
+import { ErrorPanel } from '@/components/ErrorPanel'
 import { MasteryBar } from '@/components/MasteryBar'
+import { ProgressStrip } from '@/components/ProgressStrip'
+import { QuestionSkeleton } from '@/components/QuestionSkeleton'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Skeleton } from '@/components/ui/skeleton'
-import { cn } from '@/lib/utils'
 import type { World } from '@/app/useWorld'
 
-const MAX_QUESTIONS = 6
 const KNOWN_ENOUGH = 0.8 // demonstrated it — stop asking
 const STRUGGLING = 0.5 // missed it — dig into this skill next
 
@@ -23,7 +24,7 @@ const STRUGGLING = 0.5 // missed it — dig into this skill next
  * Adaptive placement check.
  *
  * Not a fixed test: it skips skills the learner has already demonstrated and
- * re-orders the queue to dig into whatever they just missed. All six questions are
+ * re-orders the queue to dig into whatever they just missed. All questions are
  * generated in ONE call, and the adaptation happens by choosing among them — a
  * per-question round trip would add half a minute to the very first thing a judge
  * sees. MCQ answers are graded locally for the same reason: placement needs pace,
@@ -44,15 +45,15 @@ export function Diagnostic({ world, onDone }: { world: World; onDone: () => void
       try {
         const generated = await generateDiagnostic(
           { subject: world.graph.subject, goal: world.graph.goal },
-          allSkills(world.graph).slice(0, 6),
+          allSkills(world.graph).slice(0, DIAGNOSTIC_ITEM_COUNT),
         )
         setItems(generated)
         setQueue(generated.map((_, i) => i))
       } catch (e) {
-        setError(String(e))
+        setError(toUserMessage(e))
       }
     })()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- generate exactly once; world.graph is stable for the lifetime of this screen
   }, [])
 
   const idx = queue[0]
@@ -101,7 +102,7 @@ export function Diagnostic({ world, onDone }: { world: World; onDone: () => void
       })
       setAsked((a) => a + 1)
     } catch (e) {
-      setError(String(e))
+      setError(toUserMessage(e))
     } finally {
       setBusy(false)
     }
@@ -110,14 +111,12 @@ export function Diagnostic({ world, onDone }: { world: World; onDone: () => void
   if (error) {
     return (
       <Wrap>
-        <Alert variant="destructive">
-          <TriangleAlert className="size-4" />
-          <AlertTitle>Couldn't build your placement check</AlertTitle>
-          <AlertDescription className="break-words">{error}</AlertDescription>
-        </Alert>
-        <Button variant="outline" onClick={onDone} className="mt-6 w-full">
-          Skip to the map
-        </Button>
+        <ErrorPanel
+          title="Couldn't build your placement check"
+          message={error}
+          actionLabel="Skip to the map"
+          onAction={onDone}
+        />
       </Wrap>
     )
   }
@@ -125,24 +124,12 @@ export function Diagnostic({ world, onDone }: { world: World; onDone: () => void
   if (!items) {
     return (
       <Wrap>
-        <div className="space-y-6">
-          <Skeleton className="h-3 w-40" />
-          <Skeleton className="h-1 w-full" />
-          <Skeleton className="h-6 w-4/5" />
-          <div className="space-y-2">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-          </div>
-          <p className="text-muted-foreground flex items-center gap-2 text-xs" role="status">
-            <Loader2 className="size-3 animate-spin" /> Working out what you already know…
-          </p>
-        </div>
+        <QuestionSkeleton message="Working out what you already know…" />
       </Wrap>
     )
   }
 
-  const finished = asked >= MAX_QUESTIONS || !item
+  const finished = asked >= DIAGNOSTIC_ITEM_COUNT || !item
 
   if (finished) {
     const skills = world.graph ? allSkills(world.graph) : []
@@ -174,7 +161,7 @@ export function Diagnostic({ world, onDone }: { world: World; onDone: () => void
     <Wrap>
       <div className="flex items-center justify-between">
         <p className="text-muted-foreground/70 text-xs tracking-[0.2em]">
-          QUESTION {asked + 1} OF {MAX_QUESTIONS}
+          QUESTION {asked + 1} OF {DIAGNOSTIC_ITEM_COUNT}
         </p>
         <Button
           variant="ghost"
@@ -186,24 +173,12 @@ export function Diagnostic({ world, onDone }: { world: World; onDone: () => void
         </Button>
       </div>
 
-      <div
-        className="mt-4 flex gap-1.5"
-        role="progressbar"
-        aria-label="Placement check progress"
-        aria-valuemin={0}
-        aria-valuemax={MAX_QUESTIONS}
-        aria-valuenow={asked}
-      >
-        {Array.from({ length: MAX_QUESTIONS }, (_, i) => (
-          <div
-            key={i}
-            className={cn(
-              'h-0.5 flex-1 rounded-full transition-colors',
-              i < asked ? 'bg-brand' : 'bg-secondary',
-            )}
-          />
-        ))}
-      </div>
+      <ProgressStrip
+        total={DIAGNOSTIC_ITEM_COUNT}
+        current={asked}
+        label="Placement check progress"
+        className="mt-4"
+      />
 
       <p className="mt-8 text-lg leading-relaxed">{item.question}</p>
 
@@ -222,6 +197,6 @@ export function Diagnostic({ world, onDone }: { world: World; onDone: () => void
   )
 }
 
-const Wrap = ({ children }: { children: React.ReactNode }) => (
+const Wrap = ({ children }: { children: ReactNode }) => (
   <main className="mx-auto max-w-xl px-6 py-14">{children}</main>
 )

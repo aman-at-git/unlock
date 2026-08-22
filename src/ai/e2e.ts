@@ -9,9 +9,9 @@
  *
  * Exits non-zero on failure, so it can gate a deploy.
  */
-import { evaluateAnswer, explain, generateMission, generateWorld } from './gemini'
-import { validateGraph, nodeById } from '../engine/graph'
-import { leaksOrder } from './tidy'
+import { evaluateAnswer, explain, generateMission, generateWorld } from '@/ai/gemini'
+import { validateGraph, nodeById } from '@/engine/graph'
+import { leaksOrder, splitTiles } from '@/ai/tidy'
 import {
   applyEvidence,
   computeUnlocked,
@@ -22,15 +22,11 @@ import {
   newlyUnlocked,
   shouldProbe,
   visibilityMap,
-} from '../engine/engine'
-import type { LearnerState } from '../types'
+} from '@/engine/engine'
+import { createHarness } from '@/lib/harness'
+import type { LearnerState } from '@/types'
 
-let failed = 0
-const ok = (label: string, cond: boolean, detail = '') => {
-  console.log(`  ${cond ? 'ok  ' : 'FAIL'}  ${label}${detail ? ` — ${detail}` : ''}`)
-  if (!cond) failed++
-}
-const head = (s: string) => console.log(`\n${'─'.repeat(60)}\n${s}\n${'─'.repeat(60)}`)
+const { check: ok, head, failures } = createHarness()
 
 const GOAL = 'I want to learn Japanese for my trip to Tokyo'
 let state: LearnerState = emptyState()
@@ -127,24 +123,26 @@ const build = await generateMission(next, state, 'simple explanation', 'build', 
 const buildItems = build.items.filter((i) => i.kind === 'build')
 ok('produced build items', buildItems.length > 0, `${buildItems.length}/${build.items.length}`)
 for (const it of buildItems.slice(0, 2)) {
-  const answer = it.answer.toLowerCase()
-  const tiles = it.tiles ?? []
-  const used = tiles.filter((t) => t && answer.includes(t.toLowerCase()))
-  const decoys = tiles.length - used.length
+  const { used, decoys } = splitTiles(it)
+  const tileCount = (it.tiles ?? []).length
 
   ok(
     `answer needs 4+ chunks: "${it.answer.slice(0, 30)}…"`,
     used.length >= 4,
-    `${used.length} used of ${tiles.length}`,
+    `${used.length} used of ${tileCount}`,
   )
   // Selection is the difficulty: picking 4 right tiles from 12 beats ordering 5 known ones.
   ok(
     '  offers more tiles than the answer needs',
-    tiles.length >= used.length + 2,
-    `${tiles.length} tiles for ${used.length} slots`,
+    tileCount >= used.length + 2,
+    `${tileCount} tiles for ${used.length} slots`,
   )
   // Decoys are the difficulty. Without them the learner just orders what they're given.
-  ok('  carries decoy tiles that must be left unused', decoys >= 2, `${decoys} decoys`)
+  ok(
+    '  carries decoy tiles that must be left unused',
+    decoys.length >= 2,
+    `${decoys.length} decoys`,
+  )
   ok('  does not give away its order', !leaksOrder(it))
 }
 
@@ -253,8 +251,8 @@ ok('three explanations produced', texts.length === 3)
 ok('they are not identical', new Set(texts).size === 3)
 
 // ───────────────────────────────────────────────── summary
-head(failed === 0 ? '✅ FULL LOOP PASSED' : `❌ ${failed} CHECK(S) FAILED`)
+head(failures() === 0 ? '✅ FULL LOOP PASSED' : `❌ ${failures()} CHECK(S) FAILED`)
 console.log(
   `  final state: ${Object.keys(state.skills).length} skills tracked, ${computeUnlocked(graph, state).length}/14 areas open\n`,
 )
-process.exit(failed ? 1 : 0)
+process.exit(failures() ? 1 : 0)

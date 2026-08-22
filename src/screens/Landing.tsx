@@ -4,7 +4,7 @@ import { MiniMap } from '@/components/MiniMap'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { ANIME, FEATURES, STEPS, TOKYO, WORLDS } from './landing-data'
+import { ANIME, FEATURES, STEPS, TOKYO, WORLDS } from '@/screens/landing-data'
 
 export function Landing({
   onGoogle,

@@ -50,9 +50,7 @@ export type MissionItem = {
 export type Mission = {
   type: MissionType
   nodeId: string
-  title: string
   strategy: string // which teaching strategy this was generated with
-  prompt: string // instruction shown to the learner
   items: MissionItem[]
   scenario?: string // roleplay only
 }

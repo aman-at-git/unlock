@@ -1,7 +1,7 @@
-import type { Graph, WorldNode } from '../types'
+import type { Graph, WorldNode } from '@/types'
 
-export const NODE_COUNT = 14
-export const MAX_LEVEL = 3
+const NODE_COUNT = 14
+const MAX_LEVEL = 3
 
 /**
  * Rejects a model-generated graph that would break the game.
@@ -62,16 +62,20 @@ export function validateGraph(nodes: WorldNode[] | undefined): string | null {
  * (root promotion, edge rewiring) touch only those copies.
  */
 export function repairGraph(input: WorldNode[]): WorldNode[] {
-  // drop duplicate ids
+  // Drop duplicate ids while copying every node, so later repairs never touch the
+  // caller's objects.
   const seen = new Set<string>()
-  let nodes = input
-    .filter((n) => n?.id && !seen.has(n.id) && (seen.add(n.id), true))
-    .map((n) => ({
+  let nodes: WorldNode[] = []
+  for (const n of input) {
+    if (!n?.id || seen.has(n.id)) continue
+    seen.add(n.id)
+    nodes.push({
       ...n,
       level: Math.max(0, Math.min(MAX_LEVEL, Math.round(n.level ?? 1))),
       prereqs: [...new Set(n.prereqs ?? [])],
       skills: n.skills ?? [],
-    }))
+    })
+  }
 
   // exactly one starting area
   const byLevel = [...nodes].sort((a, b) => a.level - b.level)

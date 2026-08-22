@@ -1,4 +1,5 @@
 import { Suspense, lazy, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Lightbulb, Sparkles } from 'lucide-react'
 import type { Mission as MissionT, WorldNode } from '@/types'
 import { useWorld } from '@/app/useWorld'
@@ -246,7 +247,7 @@ function Reveal({ titles, onClose }: { titles: string[]; onClose: () => void }) 
   )
 }
 
-const Centered = ({ children }: { children: React.ReactNode }) => (
+const Centered = ({ children }: { children: ReactNode }) => (
   <div className="text-muted-foreground flex min-h-full items-center justify-center text-sm">
     {children}
   </div>
